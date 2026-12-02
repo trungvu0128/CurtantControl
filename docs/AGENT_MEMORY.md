@@ -1411,3 +1411,20 @@ target. R1/R2 nearest retains reversed assignments and uses the same rule with
 its own layer order. RAZR I and RAZR 3 share this behavior. Debug/Release and all
 108 host checks passed, including exact order, release between pulses, Stop, and
 RAZR 3 settling. Physical Pi operation has not been verified. No release yet.
+
+2026-11-28 published v0.12.8 from 7b1dbd1 with corrected relay sequences.
+Buster ARM32 Debug/Release, 108 app checks and 64 Python checks passed. Verified
+full archive and applied all three small patches (0.12.2, 0.12.6 and 0.12.7) to
+packaged installations using their own workers, checking config and backups.
+GitHub latest release and all eight asset digests matched. No physical Pi test.
+
+2026-12-02 implemented the RAZR II room concept in User mode. Black Hole and
+Miller use illustrated room cards; saved/custom labels and STATE behavior remain
+bound to their existing positions. A mint outline and directional beam show
+selection. Applying a position shows an indeterminate activity indicator.
+Debug/Release and 108 host checks passed. Headless 800x480 tests verified
+room/STATE clicks, the busy indicator, the corner gesture, and the selection
+border. Also rendered Developer and User camera-offline views. Preview image
+uses a sample feed. No physical Pi test or release.
+RAZR II User camera column spacing was tightened to increase preview height. Debug/Release and the 800x480 touch/gesture layout check passed.
+RAZR II User room icon is centered over the card gap. The two room cards and preview/STATE column now have equal widths, equal gaps and aligned outer edges. Debug/Release and headless 800x480 and 1280x760 geometry/touch checks passed.

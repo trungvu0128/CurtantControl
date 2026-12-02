@@ -24,6 +24,8 @@ if (args is ["--render-razr-selector", var selectorPath]) { UiPreview.Render(sel
 if (args is ["--verify-razr2-hold", var razrHoldPath]) { UiPreview.Render(razrHoldPath, mode: "user", razrII: true, verifyModeHold: true); return; }
 if (args is ["--render-razr-motor", var motorSetupPath]) { UiPreview.Render(motorSetupPath, razrSetup: true, setupBottom: true); return; }
 if (args is ["--render-razr2", var razrPath]) { UiPreview.Render(razrPath, mode: "user", razrII: true); return; }
+if (args is ["--render-razr2-concept", var conceptPath, var previewPhoto]) { UiPreview.Render(conceptPath, width: 800, height: 480, mode: "user", razrII: true, verifyRazrState: true, razrPreviewPhoto: previewPhoto); return; }
+if (args is ["--render-razr2-developer", var developerRazrPath]) { UiPreview.Render(developerRazrPath, razrII: true); return; }
 if (args is ["--render-razr-setup", var razrSetupPath]) { UiPreview.Render(razrSetupPath, razrSetup: true); return; }
 if (args is ["--render-curtain-hover", var curtainHoverPath])
 {

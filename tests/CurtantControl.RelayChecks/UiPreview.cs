@@ -44,7 +44,7 @@ internal static class UiPreview
         Console.WriteLine("Verified window closes after synchronous cleanup and stuck camera; repeated Stop never skips relay release.");
     }
 
-    public static void Render(string path, bool settingsScreen = false, int width = 1280, int height = 760, bool liveSample = false, bool light = false, bool hoverReconnect = false, string mode = "developer", bool hoverCurtain = false, bool verifyModeHold = false, bool nearestRelayOne = false, bool razrII = false, bool razrSetup = false, bool setupBottom = false, bool modelChooser = false, bool verifyRazrState = false, bool pinDialog = false, bool showUpdates = false, bool showStartupUpdate = false, string? razr3 = null)
+    public static void Render(string path, bool settingsScreen = false, int width = 1280, int height = 760, bool liveSample = false, bool light = false, bool hoverReconnect = false, string mode = "developer", bool hoverCurtain = false, bool verifyModeHold = false, bool nearestRelayOne = false, bool razrII = false, bool razrSetup = false, bool setupBottom = false, bool modelChooser = false, bool verifyRazrState = false, bool pinDialog = false, bool showUpdates = false, bool showStartupUpdate = false, string? razr3 = null, string? razrPreviewPhoto = null)
     {
         AppBuilder.Configure<CurtantControl.App>().UseSkia()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
@@ -192,8 +192,48 @@ internal static class UiPreview
             viewModel.RazrDraft.SettleSeconds = 0;
             viewModel.SaveRazrSettingsCommand.Execute(null);
             viewModel.CancelRazrSettingsCommand.Execute(null);
-            viewModel.SelectCameraPositionCommand.Execute(viewModel.CameraPositions[0]);
-            var applying = viewModel.StartBackgroundCommand.ExecuteAsync(null);
+            var screen = window.GetVisualDescendants().OfType<RazrIIView>().Single();
+            var firstCard = screen.FindControl<Button>("FirstRoomCard")!;
+            var secondCard = screen.FindControl<Button>("SecondRoomCard")!;
+            var state = screen.FindControl<Button>("RoomStateButton")!;
+            var indicator = screen.FindControl<ProgressBar>("RoomMovementIndicator")!;
+            window.UpdateLayout();
+            var preview = screen.FindControl<Border>("RazrIICameraPreview")!;
+            Rect OnWindow(Control control) => control.TranslatePoint(new Rect(control.Bounds.Size).TopLeft, window) is { } origin
+                && control.TranslatePoint(new Rect(control.Bounds.Size).BottomRight, window) is { } end
+                ? new Rect(origin, end)
+                : throw new InvalidOperationException("RAZR II control is outside the rendered window.");
+            var firstBounds = OnWindow(firstCard);
+            var secondBounds = OnWindow(secondCard);
+            var previewBounds = OnWindow(preview);
+            var stateBounds = OnWindow(state);
+            if (Math.Abs(firstBounds.Width - previewBounds.Width) > 1
+                || Math.Abs(secondBounds.Width - previewBounds.Width) > 1
+                || Math.Abs((secondBounds.X - firstBounds.Right) - (previewBounds.X - secondBounds.Right)) > 1
+                || Math.Abs(firstBounds.Y - previewBounds.Y) > 1
+                || Math.Abs(firstBounds.Bottom - stateBounds.Bottom) > 1)
+                throw new InvalidOperationException("The three RAZR II columns must align and have equal visual weight.");
+            var stateBottom = state.TranslatePoint(new Point(0, state.Bounds.Height), window)!.Value.Y;
+            var modeCorner = screen.FindControl<Border>("ModeHoldArea")!;
+            if (stateBottom > modeCorner.TranslatePoint(default, window)!.Value.Y)
+                throw new InvalidOperationException("STATE overlaps the bottom-right mode gesture.");
+            void Tap(Button button)
+            {
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                var point = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(point, Avalonia.Input.MouseButton.Left);
+                window.MouseUp(point, Avalonia.Input.MouseButton.Left);
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            }
+            Tap(firstCard);
+            if (!firstCard.Classes.Contains("selected") || !state.IsEnabled || viewModel.IsMoving)
+                throw new InvalidOperationException("Touching a room must stage it before STATE.");
+            Tap(state);
+            var applying = viewModel.StartBackgroundCommand.ExecutionTask
+                ?? throw new InvalidOperationException("Touching STATE did not start the staged room.");
+            if (!viewModel.IsMoving || state.IsEnabled || firstCard.IsEffectivelyEnabled || !indicator.IsEffectivelyVisible)
+                throw new InvalidOperationException("STATE must lock the room controls and show a busy indicator.");
             var timer = System.Diagnostics.Stopwatch.StartNew();
             while (!applying.IsCompleted && timer.Elapsed < TimeSpan.FromSeconds(5))
             {
@@ -211,12 +251,17 @@ internal static class UiPreview
             viewModel.SelectCameraPositionCommand.Execute(viewModel.CameraPositions[0]);
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
-            var selectedButton = window.GetVisualDescendants().OfType<Button>()
-                .Single(b => b.CommandParameter is CurtainOption { Id: 101 });
-            if (!selectedButton.Classes.Contains("selected") || viewModel.CanStart
-                || selectedButton.BorderBrush?.ToString() != Avalonia.Media.Brush.Parse("#FF3038").ToString())
+            if (!firstCard.Classes.Contains("selected") || viewModel.CanStart || indicator.IsEffectivelyVisible
+                || firstCard.BorderBrush?.ToString() != Avalonia.Media.Brush.Parse("#5FF3B9").ToString())
                 throw new InvalidOperationException("Razr II selected border or applied STATE guard was lost.");
-            Console.WriteLine("Verified actual selected red border after STATE/settings/browse-back.");
+            if (razrPreviewPhoto is not null)
+            {
+                Tap(secondCard);
+                using var photo = File.OpenRead(razrPreviewPhoto);
+                viewModel.CameraFrame = WriteableBitmap.DecodeToWidth(photo, 640);
+                viewModel.CameraLive = true;
+            }
+            Console.WriteLine("Verified room touch targets, STATE and the mint selection border.");
         }
         if (liveSample)
         {

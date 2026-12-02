@@ -38,6 +38,8 @@ public partial class MainViewModel
     partial void OnRazrDraftChanged(RazrConfiguration value) { RefreshCameraChoices(); OnPropertyChanged(nameof(SelectedControlMode)); }
     public IReadOnlyList<RazrModel> RazrModels { get; } = Enum.GetValues<RazrModel>();
     public IReadOnlyList<CurtainOption> CameraPositions { get; private set; } = Array.Empty<CurtainOption>();
+    public CurtainOption? FirstCameraPosition => CameraPositions.Count == 2 ? CameraPositions[0] : null;
+    public CurtainOption? SecondCameraPosition => CameraPositions.Count == 2 ? CameraPositions[1] : null;
     public IReadOnlyList<CurtainOption> PhotoboothBackgrounds => IsRazr3 ? Razr3Backgrounds : BackgroundOptions;
     public IReadOnlyList<CurtainOption> SceneOptions => IsRazrII ? CameraPositions : IsRazr3
         ? Razr3Backgrounds.Append(Razr3Outside).ToArray() : BackgroundOptions;
@@ -188,6 +190,8 @@ public partial class MainViewModel
         if (IsRazrII) RestoreCameraSelection();
         OnPropertyChanged(nameof(SelectionColor));
         OnPropertyChanged(nameof(CameraPositions));
+        OnPropertyChanged(nameof(FirstCameraPosition));
+        OnPropertyChanged(nameof(SecondCameraPosition));
         foreach (var property in new[] { nameof(SceneOptions), nameof(PhotoboothBackgrounds), nameof(SceneRows), nameof(IsRazrI), nameof(IsRazrII), nameof(IsRazr3), nameof(RazrTitle), nameof(SceneHeading), nameof(HardwareSummary), nameof(CanSelectScene), nameof(ShowCurtainSettingsButton), nameof(IsRazrIScreenVisible), nameof(IsRazrIIScreenVisible), nameof(IsRazr3ScreenVisible), nameof(IsCurtainPhotoboothScreenVisible) })
             OnPropertyChanged(property);
     }

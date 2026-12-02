@@ -13,8 +13,10 @@ during movement.
   and Developer relay layer order. START only applies curtain relay commands.
   Existing photobooth.json relay pins, polarity and pulse timing remain unchanged.
 - **Razr II** has a separate two-position screen and camera settings. Black Hole
-  and Miller initially use 45/135 degrees. Tap stages; START moves the camera and
-  waits for settling. The gear opens **Camera Razr II · Settings** in either mode: two choice names,
+  and Miller initially use 45/135 degrees. User mode shows two illustrated room
+  cards and one live preview. A mint border marks the staged position. Press
+  **STATE** to apply it, and watch the indeterminate activity indicator while
+  the command is running. The Developer gear opens **Camera Razr II · Settings**: two choice names,
   two angles and wait time. Developer has a collapsed **Advanced motor setup**
   section for simulation, wiring/travel confirmation, angle limits.
   Calibration voltage, full-scale, stability threshold and I2C address values
