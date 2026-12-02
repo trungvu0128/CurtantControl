@@ -17,11 +17,21 @@
         <Style Selector="local|BrandLogo.cameraMark Image#LogoImage">
             <Setter Property="Canvas.Left" Value="-211" /><Setter Property="Canvas.Top" Value="-136" />
         </Style>
+        <Style Selector="Ellipse#CameraAccent">
+            <Setter Property="Canvas.Left" Value="731" /><Setter Property="Canvas.Top" Value="288" />
+        </Style>
+        <Style Selector="local|BrandLogo.tight Ellipse#CameraAccent">
+            <Setter Property="Canvas.Left" Value="511" /><Setter Property="Canvas.Top" Value="140" />
+        </Style>
+        <Style Selector="local|BrandLogo.cameraMark Ellipse#CameraAccent">
+            <Setter Property="Canvas.Left" Value="520" /><Setter Property="Canvas.Top" Value="152" />
+        </Style>
     </UserControl.Styles>
     <Viewbox Stretch="Uniform">
         <Canvas x:Name="LogoCanvas" ClipToBounds="True">
             <Image x:Name="LogoImage" Width="2172" Height="724"
                    Source="avares://CurtantControl/Assets/Brand/123click-logo.png" />
+            <Ellipse x:Name="CameraAccent" Width="26" Height="26" Fill="#FF3B46" />
         </Canvas>
     </Viewbox>
 </UserControl>

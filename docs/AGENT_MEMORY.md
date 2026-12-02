@@ -1484,4 +1484,6 @@ Debug/Release and an 800x480 render passed.
 
 2026-12-02 published v0.12.13 from ca5381a with a fixed black theme, the 123Click camera mark and Elevator artwork fallback. No physical Pi run.
 
-2026-12-02 RAZR II User selection outline, camera beam and STATE button use red. Verified the 800x480 render. Pending release.
+2026-12-02 RAZR II User selection outline, camera beam and STATE button use red. The Moving camera status is also red. Published v0.12.14 from 204d75b for Pi Buster ARM32 after Debug/Release, 108 app checks and nine small upgrade checks preserving local settings. The idle style was rendered at 800x480. No physical Pi run.
+
+2026-12-02 v0.12.15 centers the red dot in the right-hand gap of the shared 123Click camera mark. Debug/Release and the 800x480 RAZR II render passed.
