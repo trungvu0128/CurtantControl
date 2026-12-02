@@ -1428,3 +1428,8 @@ border. Also rendered Developer and User camera-offline views. Preview image
 uses a sample feed. No physical Pi test or release.
 RAZR II User camera column spacing was tightened to increase preview height. Debug/Release and the 800x480 touch/gesture layout check passed.
 RAZR II User room icon is centered over the card gap. The two room cards and preview/STATE column now have equal widths, equal gaps and aligned outer edges. Debug/Release and headless 800x480 and 1280x760 geometry/touch checks passed.
+
+2026-12-02 reworked RAZR II User before v0.12.9 publication to follow the chosen
+mockup: taller room cards with dark caption bands, a larger camera and beam,
+a raised preview rail with a divider, and a flat mint STATE button. The
+800x480 and 1280x760 rendered interaction checks were exercised.

@@ -207,12 +207,14 @@ internal static class UiPreview
             var secondBounds = OnWindow(secondCard);
             var previewBounds = OnWindow(preview);
             var stateBounds = OnWindow(state);
-            if (Math.Abs(firstBounds.Width - previewBounds.Width) > 1
-                || Math.Abs(secondBounds.Width - previewBounds.Width) > 1
-                || Math.Abs((secondBounds.X - firstBounds.Right) - (previewBounds.X - secondBounds.Right)) > 1
-                || Math.Abs(firstBounds.Y - previewBounds.Y) > 1
+            var camera = OnWindow(screen.FindControl<Image>("RoomCameraIcon")!);
+            var roomGapCenter = (firstBounds.Right + secondBounds.X) / 2;
+            if (Math.Abs(camera.Center.X - roomGapCenter) > 1)
+                throw new InvalidOperationException("The camera illustration must be centered over the room gap.");
+            if (firstBounds.Right >= secondBounds.X || secondBounds.Right >= previewBounds.X
+                || previewBounds.Y >= firstBounds.Y
                 || Math.Abs(firstBounds.Bottom - stateBounds.Bottom) > 1)
-                throw new InvalidOperationException("The three RAZR II columns must align and have equal visual weight.");
+                throw new InvalidOperationException("RAZR II needs side-by-side rooms, a raised preview, and aligned bottom edges.");
             var stateBottom = state.TranslatePoint(new Point(0, state.Bounds.Height), window)!.Value.Y;
             var modeCorner = screen.FindControl<Border>("ModeHoldArea")!;
             if (stateBottom > modeCorner.TranslatePoint(default, window)!.Value.Y)
@@ -226,8 +228,8 @@ internal static class UiPreview
                 window.MouseUp(point, Avalonia.Input.MouseButton.Left);
                 Avalonia.Threading.Dispatcher.UIThread.RunJobs();
             }
-            Tap(firstCard);
-            if (!firstCard.Classes.Contains("selected") || !state.IsEnabled || viewModel.IsMoving)
+            Tap(secondCard);
+            if (!secondCard.Classes.Contains("selected") || !state.IsEnabled || viewModel.IsMoving)
                 throw new InvalidOperationException("Touching a room must stage it before STATE.");
             Tap(state);
             var applying = viewModel.StartBackgroundCommand.ExecutionTask
@@ -247,16 +249,16 @@ internal static class UiPreview
             viewModel.OpenCameraSettingsCommand.Execute(null);
             viewModel.SaveRazrSettingsCommand.Execute(null);
             viewModel.CancelRazrSettingsCommand.Execute(null);
-            viewModel.SelectCameraPositionCommand.Execute(viewModel.CameraPositions[1]);
             viewModel.SelectCameraPositionCommand.Execute(viewModel.CameraPositions[0]);
+            viewModel.SelectCameraPositionCommand.Execute(viewModel.CameraPositions[1]);
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
-            if (!firstCard.Classes.Contains("selected") || viewModel.CanStart || indicator.IsEffectivelyVisible
-                || firstCard.BorderBrush?.ToString() != Avalonia.Media.Brush.Parse("#5FF3B9").ToString())
+            if (!secondCard.Classes.Contains("selected") || viewModel.CanStart || indicator.IsEffectivelyVisible
+                || secondCard.BorderBrush?.ToString() != Avalonia.Media.Brush.Parse("#5FF3B9").ToString())
                 throw new InvalidOperationException("Razr II selected border or applied STATE guard was lost.");
             if (razrPreviewPhoto is not null)
             {
-                Tap(secondCard);
+                Tap(firstCard);
                 using var photo = File.OpenRead(razrPreviewPhoto);
                 viewModel.CameraFrame = WriteableBitmap.DecodeToWidth(photo, 640);
                 viewModel.CameraLive = true;
@@ -368,7 +370,7 @@ internal static class UiPreview
         if (verifyModeHold)
         {
             var area = window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "ModeHoldArea" && b.GetVisualAncestors().OfType<Control>().All(c => c.IsVisible));
-            var point = area.TranslatePoint(new Point(40, 40), window)!.Value;
+            var point = area.TranslatePoint(new Point(area.Bounds.Width / 2, area.Bounds.Height / 2), window)!.Value;
             void Pump(int milliseconds)
             {
                 var clock = System.Diagnostics.Stopwatch.StartNew();

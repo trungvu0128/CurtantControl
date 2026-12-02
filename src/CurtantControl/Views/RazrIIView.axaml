@@ -4,47 +4,50 @@
  <UserControl.Styles>
   <Style Selector="UserControl"><Setter Property="Background" Value="{DynamicResource PageBrush}" /></Style>
   <Style Selector="UserControl.developer"><Setter Property="Background" Value="{DynamicResource PageBrush}" /></Style>
-  <Style Selector="Grid.photobooth"><Setter Property="Height" Value="680" /></Style>
+  <Style Selector="Grid.photobooth"><Setter Property="Height" Value="680" /><Setter Property="Margin" Value="32" /></Style>
+  <Style Selector="Grid.photobooth.roomScreen"><Setter Property="Height" Value="718" /><Setter Property="Margin" Value="22,15" /></Style>
   <Style Selector="Grid.photobooth.developer"><Setter Property="Height" Value="880" /></Style>
   <Style Selector="Grid.razrChoices">
    <Setter Property="Width" Value="550" />
    <Setter Property="Margin" Value="0,0,44,0" />
   </Style>
   <Style Selector="Grid.razrChoices.roomLayout">
-   <Setter Property="Width" Value="794" />
-   <Setter Property="Margin" Value="0,0,18,0" />
+   <Setter Property="Width" Value="790" />
+   <Setter Property="Margin" Value="0,0,32,0" />
   </Style>
   <Style Selector="Grid.cameraColumn"><Setter Property="RowSpacing" Value="14" /></Style>
+  <Style Selector="TextBlock.cameraHeading"><Setter Property="FontSize" Value="16" /></Style>
   <Style Selector="Grid.cameraColumn.roomPreview">
-   <!-- Match the User room row: 88 + 8 above, 64 + 8 below. -->
-   <Setter Property="Margin" Value="0,66,0,72" />
-   <Setter Property="RowSpacing" Value="4" />
+   <Setter Property="Margin" Value="0,24,0,34" />
+   <Setter Property="RowSpacing" Value="9" />
   </Style>
+  <Style Selector="Grid.roomPreview TextBlock.cameraHeading"><Setter Property="FontSize" Value="23" /></Style>
+  <Style Selector="Ellipse.cameraDot"><Setter Property="Width" Value="10" /><Setter Property="Height" Value="10" /></Style>
+  <Style Selector="Grid.roomPreview Ellipse.cameraDot"><Setter Property="Width" Value="14" /><Setter Property="Height" Value="14" /></Style>
   <Style Selector="Button.room">
    <Setter Property="Foreground" Value="#F7FAF9" />
-   <Setter Property="CornerRadius" Value="24" />
-   <Setter Property="BorderBrush" Value="#687078" />
-   <Setter Property="BorderThickness" Value="2" />
-   <Setter Property="FontSize" Value="34" />
+   <Setter Property="CornerRadius" Value="34" />
+   <Setter Property="BorderBrush" Value="#959DA5" />
+   <Setter Property="BorderThickness" Value="3" />
+   <Setter Property="FontSize" Value="38" />
    <Setter Property="FontWeight" Value="Bold" />
    <Setter Property="FocusAdorner" Value="{x:Null}" />
    <Setter Property="Template"><ControlTemplate>
+    <Border x:Name="RoomGlow" CornerRadius="{TemplateBinding CornerRadius}">
     <Border CornerRadius="{TemplateBinding CornerRadius}" ClipToBounds="True" Background="#242C30">
      <Grid>
       <Border Background="{TemplateBinding Background}" />
-      <Border VerticalAlignment="Bottom" Height="128" IsHitTestVisible="False">
-       <Border.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-        <GradientStop Color="#000B1111" Offset="0" /><GradientStop Color="#F20B1111" Offset="1" />
-       </LinearGradientBrush></Border.Background>
-      </Border>
+      <Border VerticalAlignment="Bottom" Height="78" Background="#E31B1C1E" IsHitTestVisible="False" />
       <ContentPresenter Content="{TemplateBinding Content}" Margin="22,0,22,25" VerticalAlignment="Bottom" HorizontalContentAlignment="Center" />
       <Border CornerRadius="{TemplateBinding CornerRadius}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" IsHitTestVisible="False" />
      </Grid>
+    </Border>
     </Border>
    </ControlTemplate></Setter>
   </Style>
   <Style Selector="Button.room:focus-visible"><Setter Property="BorderBrush" Value="#E2FCF5" /><Setter Property="BorderThickness" Value="4" /></Style>
   <Style Selector="Button.room.selected"><Setter Property="BorderBrush" Value="#5FF3B9" /><Setter Property="BorderThickness" Value="5" /></Style>
+  <Style Selector="Button.room.selected /template/ Border#RoomGlow"><Setter Property="BoxShadow" Value="0 0 18 0 #745FF3B9" /></Style>
   <Style Selector="Button.room:pointerover:not(.selected):not(:focus-visible)"><Setter Property="BorderBrush" Value="#ABCCC2" /></Style>
   <Style Selector="Button.room:pressed"><Setter Property="Opacity" Value="0.85" /></Style>
   <Style Selector="Button.photo">
@@ -66,17 +69,26 @@
   <Style Selector="Button.photo:pointerover"><Setter Property="Opacity" Value="0.9" /></Style>
   <Style Selector="Button.photo:pressed"><Setter Property="Opacity" Value="0.75" /></Style>
   <Style Selector="Button.photo:disabled"><Setter Property="Opacity" Value="0.45" /></Style>
-  <Style Selector="Button.photo.roomState">
-   <Setter Property="Background" Value="#5FF3B9" />
-   <Setter Property="Foreground" Value="#09241A" /><Setter Property="CornerRadius" Value="22" />
+  <Style Selector="Button.roomState">
+   <Setter Property="HorizontalAlignment" Value="Stretch" />
+   <Setter Property="Background" Value="#5CF6B8" /><Setter Property="Foreground" Value="#071713" />
+   <Setter Property="FontSize" Value="48" /><Setter Property="FontWeight" Value="Bold" />
+   <Setter Property="Template"><ControlTemplate>
+    <Border CornerRadius="28" Background="{TemplateBinding Background}">
+     <ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+    </Border>
+   </ControlTemplate></Setter>
   </Style>
+  <Style Selector="Button.roomState:pointerover"><Setter Property="Background" Value="#89FFCA" /></Style>
+  <Style Selector="Button.roomState:pressed"><Setter Property="Background" Value="#4CDBA4" /></Style>
+  <Style Selector="Button.roomState:disabled"><Setter Property="Opacity" Value="0.45" /></Style>
   <Style Selector="Button.userReconnect:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#BDD6FA" /><Setter Property="Foreground" Value="#202334" /></Style>
   <Style Selector="Button.userReconnect:pressed /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#9CBDEA" /><Setter Property="Foreground" Value="#202334" /></Style>
  </UserControl.Styles>
  <Grid>
  <ThemeVariantScope RequestedThemeVariant="{Binding PhotoboothTheme}">
  <Viewbox Stretch="Uniform">
- <Grid Classes="photobooth" Classes.developer="{Binding IsDeveloperScreenVisible}" Width="1200" TextElement.Foreground="{DynamicResource TextBrush}" Margin="32" RowDefinitions="76,*,Auto" RowSpacing="20">
+ <Grid Classes="photobooth" Classes.developer="{Binding IsDeveloperScreenVisible}" Classes.roomScreen="{Binding IsUserScreenVisible}" Width="1200" TextElement.Foreground="{DynamicResource TextBrush}" RowDefinitions="76,*,Auto" RowSpacing="20">
   <Grid ColumnDefinitions="Auto,*" ColumnSpacing="24">
    <Viewbox Width="217.35" Height="58.59" Stretch="Uniform" VerticalAlignment="Center"><views:RazrBadge Text="CAMERA RAZR II" /></Viewbox>
    <Viewbox Grid.Column="1" Height="49.14" Stretch="Uniform" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -93,26 +105,27 @@
   </Grid>
   <DockPanel Grid.Row="1">
    <Grid DockPanel.Dock="Left" Classes="razrChoices" Classes.roomLayout="{Binding IsUserScreenVisible}">
-   <Grid IsVisible="{Binding IsUserScreenVisible}" RowDefinitions="88,*,64" RowSpacing="8">
+   <Grid IsVisible="{Binding IsUserScreenVisible}" RowDefinitions="108,*,26" RowSpacing="8">
     <Grid>
-     <TextBlock Text="SELECT ROOM" FontSize="36" FontWeight="Bold" VerticalAlignment="Center" />
-     <Viewbox Height="88" HorizontalAlignment="Center" IsHitTestVisible="False">
-     <Grid Width="250" Height="106">
-      <Path Data="M 125,53 L 8,106 L 83,106 L 135,58 Z" IsVisible="{Binding FirstCameraPosition.IsSelected}">
+     <TextBlock Text="SELECT ROOM" FontSize="41" FontWeight="Bold" VerticalAlignment="Top" Margin="6,16,0,0" />
+     <!-- The wider left card moves the gap 13 units right of center. -->
+     <Viewbox Height="108" HorizontalAlignment="Center" Margin="26,0,0,0" IsHitTestVisible="False">
+     <Grid Width="466" Height="108">
+      <Path Data="M 218,66 L 5,108 L 164,108 L 234,78 Z" IsVisible="{Binding FirstCameraPosition.IsSelected}">
        <Path.Fill><LinearGradientBrush StartPoint="100%,0%" EndPoint="0%,100%">
-        <GradientStop Color="#B65FF3B9" Offset="0" /><GradientStop Color="#005FF3B9" Offset="1" />
+        <GradientStop Color="#E61FEE92" Offset="0" /><GradientStop Color="#661FEE92" Offset="1" />
        </LinearGradientBrush></Path.Fill>
       </Path>
-      <Path Data="M 125,53 L 242,106 L 167,106 L 115,58 Z" IsVisible="{Binding SecondCameraPosition.IsSelected}">
+      <Path Data="M 248,66 L 461,108 L 302,108 L 232,78 Z" IsVisible="{Binding SecondCameraPosition.IsSelected}">
        <Path.Fill><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-        <GradientStop Color="#B65FF3B9" Offset="0" /><GradientStop Color="#005FF3B9" Offset="1" />
+        <GradientStop Color="#E61FEE92" Offset="0" /><GradientStop Color="#661FEE92" Offset="1" />
        </LinearGradientBrush></Path.Fill>
       </Path>
-      <Image Source="avares://CurtantControl/Assets/RazrII/camera.png" Width="88" Height="82" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,1,0,0" />
+      <Image x:Name="RoomCameraIcon" Source="avares://CurtantControl/Assets/RazrII/camera.png" Width="144" Height="108" HorizontalAlignment="Center" VerticalAlignment="Top" />
      </Grid>
      </Viewbox>
     </Grid>
-    <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="18" IsEnabled="{Binding CanSelectScene}">
+    <Grid Grid.Row="1" ColumnDefinitions="1.07*,*" ColumnSpacing="16" IsEnabled="{Binding CanSelectScene}">
      <Button x:Name="FirstRoomCard" Classes="room" Classes.selected="{Binding FirstCameraPosition.IsSelected}" Command="{Binding SelectCameraPositionCommand}" CommandParameter="{Binding FirstCameraPosition}"
              HorizontalAlignment="Stretch" VerticalAlignment="Stretch" AutomationProperties.Name="{Binding FirstCameraPosition.Name}">
       <Button.Background><ImageBrush Source="avares://CurtantControl/Assets/RazrII/black-hole.jpg" Stretch="UniformToFill" /></Button.Background>
@@ -145,8 +158,9 @@
     <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center"><Ellipse Fill="{Binding SelectionColor}" Width="8" Height="8" /><TextBlock Text="{Binding SelectionLabel}" FontSize="13" Foreground="{DynamicResource SecondaryBrush}" /></StackPanel>
    </Grid>
    </Grid>
-   <Grid Classes="cameraColumn" Classes.roomPreview="{Binding IsUserScreenVisible}" RowDefinitions="22,Auto,*,Auto,Auto">
-    <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center"><Ellipse Width="10" Height="10" Fill="{Binding CameraIndicator}" /><TextBlock Text="{Binding UserCameraLabel}" FontSize="16" FontWeight="Bold" /></StackPanel>
+   <Grid Classes="cameraColumn" Classes.roomPreview="{Binding IsUserScreenVisible}" RowDefinitions="Auto,Auto,*,Auto,Auto">
+    <Border Grid.RowSpan="5" IsVisible="{Binding IsUserScreenVisible}" Margin="-16,-8,0,0" Width="1" HorizontalAlignment="Left" Background="#62666B" IsHitTestVisible="False" />
+    <StackPanel MinHeight="22" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center"><Ellipse Classes="cameraDot" Fill="{Binding CameraIndicator}" VerticalAlignment="Center" /><TextBlock Classes="cameraHeading" Text="{Binding UserCameraLabel}" FontWeight="Bold" VerticalAlignment="Center" /></StackPanel>
     <Grid Grid.Row="1" IsVisible="{Binding IsDeveloperScreenVisible}" ColumnDefinitions="*,Auto" ColumnSpacing="12">
      <ComboBox ItemsSource="{Binding Cameras}" SelectedItem="{Binding SelectedCamera, Mode=TwoWay}" PlaceholderText="Select a camera" HorizontalAlignment="Stretch" MinHeight="40" CornerRadius="12" AutomationProperties.Name="Preview camera">
       <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" x:CompileBindings="False" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
@@ -169,8 +183,8 @@
       <TextBlock Text="STATE" FontSize="38" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" />
      </Button>
     </Grid>
-    <Button x:Name="RoomStateButton" Grid.Row="4" IsVisible="{Binding IsUserScreenVisible}" Classes="photo roomState"
-            Height="74" Command="{Binding StartBackgroundCommand}" IsEnabled="{Binding CanStart}" Content="STATE" FontSize="38" />
+    <Button x:Name="RoomStateButton" Grid.Row="4" IsVisible="{Binding IsUserScreenVisible}" Classes="roomState"
+            Margin="8,8,8,0" Height="96" Command="{Binding StartBackgroundCommand}" IsEnabled="{Binding CanStart}" Content="STATE" />
    </Grid>
   </DockPanel>
   <Border Grid.Row="2" IsVisible="{Binding IsDeveloperScreenVisible}" Height="180" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
@@ -195,7 +209,7 @@
  </Grid>
  </Viewbox>
  </ThemeVariantScope>
- <Border x:Name="ModeHoldArea" Width="80" Height="80" Background="Transparent" HorizontalAlignment="Right" VerticalAlignment="Bottom" IsVisible="{Binding IsUserScreenVisible}"
+ <Border x:Name="ModeHoldArea" Width="80" Height="40" Background="Transparent" HorizontalAlignment="Right" VerticalAlignment="Bottom" IsVisible="{Binding IsUserScreenVisible}"
          PointerPressed="OnModeHoldPressed" PointerReleased="OnModeHoldReleased" PointerMoved="OnModeHoldMoved" PointerCaptureLost="OnModeHoldCaptureLost" />
  </Grid>
 </UserControl>
