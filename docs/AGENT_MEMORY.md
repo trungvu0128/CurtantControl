@@ -1487,3 +1487,7 @@ Debug/Release and an 800x480 render passed.
 2026-12-02 RAZR II User selection outline, camera beam and STATE button use red. The Moving camera status is also red. Published v0.12.14 from 204d75b for Pi Buster ARM32 after Debug/Release, 108 app checks and nine small upgrade checks preserving local settings. The idle style was rendered at 800x480. No physical Pi run.
 
 2026-12-02 v0.12.15 centers the red dot in the right-hand gap of the shared 123Click camera mark. Debug/Release and the 800x480 RAZR II render passed.
+
+2026-12-02 published v0.12.15 from 8befd7a for Pi Buster ARM32. Used the v0.12.14 packaged colors.defaults.json bytes for small-update compatibility. Verified ten upgrade paths preserving settings and 22 public asset hashes. No physical Pi run.
+
+2026-12-02 v0.12.16 extends both ends of the right-hand camera outline toward the red dot. Verified Debug/Release and the 800x480 RAZR II render.

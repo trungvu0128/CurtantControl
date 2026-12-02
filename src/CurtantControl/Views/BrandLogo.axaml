@@ -17,13 +17,13 @@
         <Style Selector="local|BrandLogo.cameraMark Image#LogoImage">
             <Setter Property="Canvas.Left" Value="-211" /><Setter Property="Canvas.Top" Value="-136" />
         </Style>
-        <Style Selector="Ellipse#CameraAccent">
+        <Style Selector="Canvas#CameraAccent">
             <Setter Property="Canvas.Left" Value="731" /><Setter Property="Canvas.Top" Value="288" />
         </Style>
-        <Style Selector="local|BrandLogo.tight Ellipse#CameraAccent">
+        <Style Selector="local|BrandLogo.tight Canvas#CameraAccent">
             <Setter Property="Canvas.Left" Value="511" /><Setter Property="Canvas.Top" Value="140" />
         </Style>
-        <Style Selector="local|BrandLogo.cameraMark Ellipse#CameraAccent">
+        <Style Selector="local|BrandLogo.cameraMark Canvas#CameraAccent">
             <Setter Property="Canvas.Left" Value="520" /><Setter Property="Canvas.Top" Value="152" />
         </Style>
     </UserControl.Styles>
@@ -31,7 +31,13 @@
         <Canvas x:Name="LogoCanvas" ClipToBounds="True">
             <Image x:Name="LogoImage" Width="2172" Height="724"
                    Source="avares://CurtantControl/Assets/Brand/123click-logo.png" />
-            <Ellipse x:Name="CameraAccent" Width="26" Height="26" Fill="#FF3B46" />
+            <Canvas x:Name="CameraAccent" Width="26" Height="26">
+                <Border Canvas.Left="5" Canvas.Top="-67" Width="16" Height="45"
+                        CornerRadius="8" Background="{DynamicResource TextBrush}" />
+                <Border Canvas.Left="5" Canvas.Top="48" Width="16" Height="45"
+                        CornerRadius="8" Background="{DynamicResource TextBrush}" />
+                <Ellipse Width="26" Height="26" Fill="#FF3B46" />
+            </Canvas>
         </Canvas>
     </Viewbox>
 </UserControl>
