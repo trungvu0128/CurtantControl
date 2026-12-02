@@ -1433,3 +1433,10 @@ RAZR II User room icon is centered over the card gap. The two room cards and pre
 mockup: taller room cards with dark caption bands, a larger camera and beam,
 a raised preview rail with a divider, and a flat mint STATE button. The
 800x480 and 1280x760 rendered interaction checks were exercised.
+
+2026-12-02 published v0.12.9 from 9aaf4a1 with the smaller SELECT ROOM title
+and the camera centered above the card gap. Debug/Release Buster ARM32 build,
+108 app checks and headless 800x480/1280x760 interaction checks passed.
+Verified the full archive, all four small patches (0.12.2, 0.12.6, 0.12.7,
+0.12.8) against their own packaged updaters, and ten GitHub asset checksums.
+No physical Pi run.
