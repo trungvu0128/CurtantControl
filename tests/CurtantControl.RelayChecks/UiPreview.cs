@@ -279,7 +279,7 @@ internal static class UiPreview
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
             if (!secondCard.Classes.Contains("selected") || viewModel.CanStart || indicator.IsEffectivelyVisible
-                || secondCard.BorderBrush?.ToString() != Avalonia.Media.Brush.Parse("#5FF3B9").ToString())
+                || secondCard.BorderBrush?.ToString() != Avalonia.Media.Brush.Parse("#FF3B46").ToString())
                 throw new InvalidOperationException("Razr II selected border or applied STATE guard was lost.");
             if (razrPreviewPhoto is not null)
             {
@@ -288,7 +288,7 @@ internal static class UiPreview
                 viewModel.CameraFrame = WriteableBitmap.DecodeToWidth(photo, 640);
                 viewModel.CameraLive = true;
             }
-            Console.WriteLine("Verified room touch targets, STATE and the mint selection border.");
+            Console.WriteLine("Verified room touch targets, STATE and the red selection border.");
         }
         if (liveSample)
         {

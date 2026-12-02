@@ -1481,3 +1481,7 @@ razr2-options.json entry for Studio Blue. The real Settings name picker staged
 the name, and Save applied its configured preview to the User room card.
 Debug/Release and an 800x480 render passed.
 2026-12-02 RAZR II Elevator uses the warm elevator artwork by default, including older options files without PreviewImage. Explicit mappings take precedence. Debug/Release and the 800x480 Settings-to-card check with the v0.12.12 options passed. No release.
+
+2026-12-02 published v0.12.13 from ca5381a with a fixed black theme, the 123Click camera mark and Elevator artwork fallback. No physical Pi run.
+
+2026-12-02 RAZR II User selection outline, camera beam and STATE button use red. Verified the 800x480 render. Pending release.

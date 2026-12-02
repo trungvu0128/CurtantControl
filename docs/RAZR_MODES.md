@@ -15,7 +15,7 @@ during movement.
 - **Razr II** has a separate two-position screen and camera settings. Black Hole
   and Miller initially use 45/135 degrees. User mode shows two illustrated room
   cards and one live preview. The camera illustration sits above the gap
-  between the cards. Its beam and the mint border mark the selected position.
+  between the cards. Its beam and the red border mark the selected position.
   The preview starts level with the top of the vertical divider and shows a
   compact status label above it. Press **STATE** to apply the selection. An
   indeterminate activity indicator appears while the command runs.

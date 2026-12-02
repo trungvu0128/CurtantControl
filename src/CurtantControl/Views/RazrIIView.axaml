@@ -55,8 +55,8 @@
    </ControlTemplate></Setter>
   </Style>
   <Style Selector="Button.room:focus-visible"><Setter Property="BorderBrush" Value="#E2FCF5" /><Setter Property="BorderThickness" Value="4" /></Style>
-  <Style Selector="Button.room.selected"><Setter Property="BorderBrush" Value="#5FF3B9" /><Setter Property="BorderThickness" Value="5" /></Style>
-  <Style Selector="Button.room.selected /template/ Border#RoomGlow"><Setter Property="BoxShadow" Value="0 0 18 0 #745FF3B9" /></Style>
+  <Style Selector="Button.room.selected"><Setter Property="BorderBrush" Value="#FF3B46" /><Setter Property="BorderThickness" Value="5" /></Style>
+  <Style Selector="Button.room.selected /template/ Border#RoomGlow"><Setter Property="BoxShadow" Value="0 0 18 0 #74FF3B46" /></Style>
   <Style Selector="Button.room:pointerover:not(.selected):not(:focus-visible)"><Setter Property="BorderBrush" Value="#ABCCC2" /></Style>
   <Style Selector="Button.room:pressed"><Setter Property="Opacity" Value="0.85" /></Style>
   <Style Selector="Button.photo">
@@ -80,7 +80,7 @@
   <Style Selector="Button.photo:disabled"><Setter Property="Opacity" Value="0.45" /></Style>
   <Style Selector="Button.roomState">
    <Setter Property="HorizontalAlignment" Value="Stretch" />
-   <Setter Property="Background" Value="#5CF6B8" /><Setter Property="Foreground" Value="#071713" />
+   <Setter Property="Background" Value="#D91F36" /><Setter Property="Foreground" Value="#FFFFFF" />
    <Setter Property="FontSize" Value="48" /><Setter Property="FontWeight" Value="Bold" />
    <Setter Property="Template"><ControlTemplate>
     <Border CornerRadius="28" Background="{TemplateBinding Background}">
@@ -88,8 +88,8 @@
     </Border>
    </ControlTemplate></Setter>
   </Style>
-  <Style Selector="Button.roomState:pointerover"><Setter Property="Background" Value="#89FFCA" /></Style>
-  <Style Selector="Button.roomState:pressed"><Setter Property="Background" Value="#4CDBA4" /></Style>
+  <Style Selector="Button.roomState:pointerover"><Setter Property="Background" Value="#C71B30" /></Style>
+  <Style Selector="Button.roomState:pressed"><Setter Property="Background" Value="#AD1528" /></Style>
   <Style Selector="Button.roomState:disabled"><Setter Property="Opacity" Value="0.45" /></Style>
   <Style Selector="Button.userReconnect:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#BDD6FA" /><Setter Property="Foreground" Value="#202334" /></Style>
   <Style Selector="Button.userReconnect:pressed /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#9CBDEA" /><Setter Property="Foreground" Value="#202334" /></Style>
@@ -121,12 +121,12 @@
      <Grid Width="466" Height="108">
       <Path Data="M 218,66 L 5,108 L 164,108 L 234,78 Z" IsVisible="{Binding FirstCameraPosition.IsSelected}">
        <Path.Fill><LinearGradientBrush StartPoint="100%,0%" EndPoint="0%,100%">
-        <GradientStop Color="#E61FEE92" Offset="0" /><GradientStop Color="#661FEE92" Offset="1" />
+        <GradientStop Color="#E6FF263D" Offset="0" /><GradientStop Color="#66FF263D" Offset="1" />
        </LinearGradientBrush></Path.Fill>
       </Path>
       <Path Data="M 248,66 L 461,108 L 302,108 L 232,78 Z" IsVisible="{Binding SecondCameraPosition.IsSelected}">
        <Path.Fill><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-        <GradientStop Color="#E61FEE92" Offset="0" /><GradientStop Color="#661FEE92" Offset="1" />
+        <GradientStop Color="#E6FF263D" Offset="0" /><GradientStop Color="#66FF263D" Offset="1" />
        </LinearGradientBrush></Path.Fill>
       </Path>
       <views:BrandLogo x:Name="RoomCameraIcon" Classes="cameraMark" Width="125" Height="96"
@@ -147,7 +147,7 @@
     <Grid Grid.Row="2" VerticalAlignment="Center" Margin="3,0">
      <TextBlock Text="{Binding SelectionLabel}" IsVisible="{Binding !IsMoving}" FontSize="18" Foreground="{DynamicResource SecondaryBrush}" TextTrimming="CharacterEllipsis" />
      <Grid IsVisible="{Binding IsMoving}" ColumnDefinitions="Auto,*" ColumnSpacing="14">
-      <ProgressBar x:Name="RoomMovementIndicator" IsIndeterminate="True" Width="76" Height="5" Foreground="#5FF3B9" VerticalAlignment="Center" />
+      <ProgressBar x:Name="RoomMovementIndicator" IsIndeterminate="True" Width="76" Height="5" Foreground="#FF3B46" VerticalAlignment="Center" />
       <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="18" Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
      </Grid>
     </Grid>
