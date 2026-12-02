@@ -44,7 +44,7 @@ internal static class UiPreview
         Console.WriteLine("Verified window closes after synchronous cleanup and stuck camera; repeated Stop never skips relay release.");
     }
 
-    public static void Render(string path, bool settingsScreen = false, int width = 1280, int height = 760, bool liveSample = false, bool hoverReconnect = false, string mode = "developer", bool hoverCurtain = false, bool verifyModeHold = false, bool nearestRelayOne = false, bool razrII = false, bool razrSetup = false, bool setupBottom = false, bool modelChooser = false, bool verifyRazrState = false, bool pinDialog = false, bool showUpdates = false, bool showStartupUpdate = false, string? razr3 = null, string? razrPreviewPhoto = null, bool verifyPaperTheme = false, (string Name, string Path)? roomArtworkCheck = null)
+    public static void Render(string path, bool settingsScreen = false, int width = 1280, int height = 760, bool liveSample = false, bool hoverReconnect = false, string mode = "developer", bool hoverCurtain = false, bool verifyModeHold = false, bool nearestRelayOne = false, bool razrII = false, bool razrSetup = false, bool setupBottom = false, bool modelChooser = false, bool verifyRazrState = false, bool pinDialog = false, bool showUpdates = false, bool showStartupUpdate = false, string? razr3 = null, string? razrPreviewPhoto = null, bool verifyFixedTheme = false, (string Name, string Path)? roomArtworkCheck = null)
     {
         AppBuilder.Configure<CurtantControl.App>().UseSkia()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
@@ -232,7 +232,7 @@ internal static class UiPreview
             var secondBounds = OnWindow(secondCard);
             var previewBounds = OnWindow(preview);
             var stateBounds = OnWindow(state);
-            var camera = OnWindow(screen.FindControl<Image>("RoomCameraIcon")!);
+            var camera = OnWindow(screen.FindControl<BrandLogo>("RoomCameraIcon")!);
             var roomGapCenter = (firstBounds.Right + secondBounds.X) / 2;
             if (Math.Abs(camera.Center.X - roomGapCenter) > 1)
                 throw new InvalidOperationException("The camera illustration must be centered over the room gap.");
@@ -338,10 +338,10 @@ internal static class UiPreview
             scroll.Offset = new Vector(0, scroll.Extent.Height);
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         }
-        if (verifyPaperTheme && (window.ActualThemeVariant != Avalonia.Styling.ThemeVariant.Light
+        if (verifyFixedTheme && (window.ActualThemeVariant != Avalonia.Styling.ThemeVariant.Dark
             || window.GetVisualDescendants().OfType<Button>().Any(b => b.IsEffectivelyVisible
                 && b.Content is "Dark mode" or "Light mode")))
-            throw new InvalidOperationException("The app must use the paper theme without a theme button.");
+            throw new InvalidOperationException("The app must use the fixed dark theme without a theme button.");
         using var frame = window.CaptureRenderedFrame()
             ?? throw new InvalidOperationException("No UI frame rendered.");
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);

@@ -115,7 +115,7 @@ app nên được giữ qua cập nhật và có trong backup. PIN chỉ khóa S
 cách vào Developer mode bằng giữ góc dưới phải3giây vẫn giữ nguyên.
 
 
-Ứng dụng dùng nền màu giấy be trong cả User mode và Developer mode.
+Ứng dụng dùng nền đen trong cả User mode và Developer mode.
 
 
 Từ0.10.5: sửa Stop app chờ camera mãi. Nhả relay trước, giới hạn chờ camera3giây.

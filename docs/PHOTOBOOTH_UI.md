@@ -1,6 +1,6 @@
 # Appearance
 
-User and Developer mode use a warm paper-colored background. The application
+User and Developer mode use a black background. The application
 opens in this appearance on every launch.
 
 # Current access controls (0.10.0)

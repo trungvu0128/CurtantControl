@@ -32,10 +32,10 @@ if (args is ["--render-razr-motor", var motorSetupPath]) { UiPreview.Render(moto
 if (args is ["--render-razr2", var razrPath]) { UiPreview.Render(razrPath, mode: "user", razrII: true); return; }
 if (args is ["--render-razr2-concept", var conceptPath, var previewPhoto]) { UiPreview.Render(conceptPath, width: 800, height: 480, mode: "user", razrII: true, verifyRazrState: true, razrPreviewPhoto: previewPhoto); return; }
 if (args is ["--render-razr2-developer", var developerRazrPath]) { UiPreview.Render(developerRazrPath, razrII: true); return; }
-if (args is ["--verify-paper-theme", var themeModel, var themePath])
+if (args is ["--verify-fixed-theme", var themeModel, var themePath])
 {
     UiPreview.Render(themePath, width: 800, height: 480, mode: themeModel == "I" ? "developer" : "user",
-        razrII: themeModel == "II", razr3: themeModel == "3" ? "screen" : null, verifyPaperTheme: true);
+        razrII: themeModel == "II", razr3: themeModel == "3" ? "screen" : null, verifyFixedTheme: true);
     return;
 }
 if (args is ["--render-razr-setup", var razrSetupPath]) { UiPreview.Render(razrSetupPath, razrSetup: true); return; }

@@ -11,6 +11,12 @@
         <Style Selector="local|BrandLogo.tight Image#LogoImage">
             <Setter Property="Canvas.Left" Value="-220" /><Setter Property="Canvas.Top" Value="-148" />
         </Style>
+        <Style Selector="local|BrandLogo.cameraMark Canvas#LogoCanvas">
+            <Setter Property="Width" Value="560" /><Setter Property="Height" Value="430" />
+        </Style>
+        <Style Selector="local|BrandLogo.cameraMark Image#LogoImage">
+            <Setter Property="Canvas.Left" Value="-211" /><Setter Property="Canvas.Top" Value="-136" />
+        </Style>
     </UserControl.Styles>
     <Viewbox Stretch="Uniform">
         <Canvas x:Name="LogoCanvas" ClipToBounds="True">
