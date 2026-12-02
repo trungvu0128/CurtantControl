@@ -148,7 +148,7 @@
      <TextBlock Text="{Binding SelectionLabel}" IsVisible="{Binding !IsMoving}" FontSize="18" Foreground="{DynamicResource SecondaryBrush}" TextTrimming="CharacterEllipsis" />
      <Grid IsVisible="{Binding IsMoving}" ColumnDefinitions="Auto,*" ColumnSpacing="14">
       <ProgressBar x:Name="RoomMovementIndicator" IsIndeterminate="True" Width="76" Height="5" Foreground="#FF3B46" VerticalAlignment="Center" />
-      <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="18" Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="18" Foreground="#FF3B46" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
      </Grid>
     </Grid>
    </Grid>
