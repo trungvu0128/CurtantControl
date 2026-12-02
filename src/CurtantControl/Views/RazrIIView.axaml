@@ -98,7 +98,6 @@
   <Style Selector="Button.userReconnect:pressed /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#9CBDEA" /><Setter Property="Foreground" Value="#202334" /></Style>
  </UserControl.Styles>
  <Grid>
- <ThemeVariantScope RequestedThemeVariant="{Binding PhotoboothTheme}">
  <Viewbox Stretch="Uniform">
  <Grid Classes="photobooth" Classes.developer="{Binding IsDeveloperScreenVisible}" Classes.roomScreen="{Binding IsUserScreenVisible}" Width="1200" TextElement.Foreground="{DynamicResource TextBrush}" RowDefinitions="76,*,Auto" RowSpacing="20">
   <Grid ColumnDefinitions="Auto,*" ColumnSpacing="24">
@@ -106,7 +105,6 @@
    <Viewbox Grid.Column="1" Height="49.14" Stretch="Uniform" HorizontalAlignment="Right" VerticalAlignment="Center">
    <StackPanel Orientation="Horizontal" Spacing="12">
     <Button Command="{Binding OpenRazrSettingsCommand}" IsEnabled="{Binding CanSwitchRazr}" Content="Switch Razr" Height="52" CornerRadius="12" />
-    <Button Command="{Binding ToggleThemeCommand}" IsEnabled="{Binding CanChangeMode}" Content="{Binding ThemeSwitchLabel}" Height="52" MinWidth="100" CornerRadius="12" />
     <Button IsVisible="{Binding IsDeveloperScreenVisible}" Command="{Binding EditSwitchPinCommand}" Content="Switch PIN" Height="52" CornerRadius="12" />
     <Button IsVisible="{Binding IsDeveloperScreenVisible}" Command="{Binding OpenUpdatesCommand}" Content="Updates" Height="52" CornerRadius="12" />
     <TextBlock IsVisible="{Binding IsDeveloperScreenVisible}" Text="{Binding RelayMode}" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" />
@@ -220,7 +218,6 @@
   </Border>
  </Grid>
  </Viewbox>
- </ThemeVariantScope>
  <Border x:Name="ModeHoldArea" Width="80" Height="40" Background="Transparent" HorizontalAlignment="Right" VerticalAlignment="Bottom" IsVisible="{Binding IsUserScreenVisible}"
          PointerPressed="OnModeHoldPressed" PointerReleased="OnModeHoldReleased" PointerMoved="OnModeHoldMoved" PointerCaptureLost="OnModeHoldCaptureLost" />
  </Grid>

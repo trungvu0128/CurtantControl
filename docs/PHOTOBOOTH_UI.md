@@ -1,9 +1,7 @@
 # Appearance
 
-Use **Light mode** or **Dark mode** next to **Switch Razr** in User or
-Developer mode. The preference applies across the application and is stored
-in per-user `appearance.json`. Light mode has a warm paper-colored background.
-A new installation starts in Dark mode.
+User and Developer mode use a warm paper-colored background. The application
+opens in this appearance on every launch.
 
 # Current access controls (0.10.0)
 
@@ -245,9 +243,7 @@ followed; activation responses are bounded, timeouts/cancellation apply, and a
 second 204 produces an explicit disabled-stream error. A working feed is not
 re-activated. Set EnablePythonCameraActivation=false to disable this behavior.
 
-## Appearance
-
-Use the theme switch beside **Switch Razr**. The theme updates immediately, including Fluent dropdowns. The app saves the preference in per-user `appearance.json`. The default and fallback are Dark mode. Save failures appear in the activity log.
+## Selecting a background again
 
 Clicking an already-highlighted background color is a no-op: it does not repeat relay commands or add log entries. Selecting another color or using Close all clears that selection, allowing it to be requested again.
 

@@ -20,7 +20,7 @@ internal static class UiPreview
             var output = new RecordingOutput();
             var relays = new CurtantControl.Services.Relays.CurtainRelayController(output, TimeSpan.FromSeconds(3), TimeSpan.FromMilliseconds(5));
             var vm = new MainViewModel(new(), relays, cameraCatalog: catalog, cameraFactory: _ => camera,
-                themeStore: new PreviewThemeStore(), paletteStore: new PreviewPaletteStore());
+                paletteStore: new PreviewPaletteStore());
             vm.EnterUserModeCommand.Execute(null);
             var window = new MainWindow { DataContext = vm };
             var closed = false;
@@ -44,7 +44,7 @@ internal static class UiPreview
         Console.WriteLine("Verified window closes after synchronous cleanup and stuck camera; repeated Stop never skips relay release.");
     }
 
-    public static void Render(string path, bool settingsScreen = false, int width = 1280, int height = 760, bool liveSample = false, bool light = false, bool hoverReconnect = false, string mode = "developer", bool hoverCurtain = false, bool verifyModeHold = false, bool nearestRelayOne = false, bool razrII = false, bool razrSetup = false, bool setupBottom = false, bool modelChooser = false, bool verifyRazrState = false, bool pinDialog = false, bool showUpdates = false, bool showStartupUpdate = false, string? razr3 = null, string? razrPreviewPhoto = null, bool verifyThemeToggle = false)
+    public static void Render(string path, bool settingsScreen = false, int width = 1280, int height = 760, bool liveSample = false, bool hoverReconnect = false, string mode = "developer", bool hoverCurtain = false, bool verifyModeHold = false, bool nearestRelayOne = false, bool razrII = false, bool razrSetup = false, bool setupBottom = false, bool modelChooser = false, bool verifyRazrState = false, bool pinDialog = false, bool showUpdates = false, bool showStartupUpdate = false, string? razr3 = null, string? razrPreviewPhoto = null, bool verifyPaperTheme = false, (string Name, string Path)? roomArtworkCheck = null)
     {
         AppBuilder.Configure<CurtantControl.App>().UseSkia()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
@@ -54,9 +54,8 @@ internal static class UiPreview
         var viewModel = new MainViewModel(new CurtantControl.Services.PhotoboothSettings
             { CurtainOrderFrontToBack = nearestRelayOne ? [1, 2, 3, 4] : [4, 3, 2, 1], ActivationMilliseconds = razr3 is null ? 500 : 25 },
             orderStore: new MemoryOrderStore(), cameraCatalog: new FakeCameraCatalog(),
-            cameraFactory: new FakeCameraRig().Create, themeStore: new PreviewThemeStore(), paletteStore: new PreviewPaletteStore(),
+            cameraFactory: new FakeCameraRig().Create, paletteStore: new PreviewPaletteStore(),
             updateService: showUpdates || showStartupUpdate ? updates : null);
-        viewModel.IsDarkMode = !light;
         if (mode == "developer") viewModel.EnterDeveloperModeCommand.Execute(null);
         if (mode == "user") viewModel.EnterUserModeCommand.Execute(null);
         if (razr3 is not null)
@@ -113,6 +112,30 @@ internal static class UiPreview
             WindowDecorations = WindowDecorations.None
         };
         window.Show();
+        if (roomArtworkCheck is { } room)
+        {
+            viewModel.EnterDeveloperModeCommand.Execute(null);
+            viewModel.OpenCameraSettingsCommand.Execute(null);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var settings = window.GetVisualDescendants().OfType<RazrIISettingsView>().Single();
+            var names = settings.GetVisualDescendants().OfType<ComboBox>().Single(box =>
+                Avalonia.Automation.AutomationProperties.GetName(box) == "Position1Name");
+            names.SetCurrentValue(ComboBox.SelectedItemProperty, viewModel.CameraPositionChoices.Single(c => c.Name == room.Name));
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            if (viewModel.FirstCameraPosition?.Name == room.Name)
+                throw new InvalidOperationException("The room name was applied before saving Settings.");
+            viewModel.SaveRazrSettingsCommand.Execute(null);
+            viewModel.CancelRazrSettingsCommand.Execute(null);
+            viewModel.EnterUserModeCommand.Execute(null);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var card = window.GetVisualDescendants().OfType<RazrIIView>().Single().FindControl<Button>("FirstRoomCard")!;
+            var art = card.GetVisualDescendants().OfType<RoomArtwork>().Single();
+            if (viewModel.FirstCameraPosition?.Name != room.Name || art.ImagePath != room.Path || art.Source is null)
+                throw new InvalidOperationException("The saved name did not resolve to its configured JSON artwork.");
+            Console.WriteLine("Verified the Settings name picker, saved room name, and rendered JSON artwork.");
+        }
         if (razr3 is not null)
         {
             var activeView = window.GetVisualDescendants().OfType<UserControl>().Single(view =>
@@ -315,26 +338,10 @@ internal static class UiPreview
             scroll.Offset = new Vector(0, scroll.Extent.Height);
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         }
-        if (verifyThemeToggle)
-        {
-            var button = window.GetVisualDescendants().OfType<Button>().Single(b =>
-                b.IsEffectivelyVisible && b.Command == viewModel.ToggleThemeCommand);
-            void TapTheme()
-            {
-                window.UpdateLayout();
-                var center = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
-                window.MouseDown(center, Avalonia.Input.MouseButton.Left);
-                window.MouseUp(center, Avalonia.Input.MouseButton.Left);
-                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-            }
-            TapTheme();
-            if (viewModel.IsDarkMode || button.Content as string != "Dark mode")
-                throw new InvalidOperationException("The theme button did not apply Light mode.");
-            TapTheme();
-            if (!viewModel.IsDarkMode || button.Content as string != "Light mode")
-                throw new InvalidOperationException("The theme button did not apply Dark mode.");
-            TapTheme();
-        }
+        if (verifyPaperTheme && (window.ActualThemeVariant != Avalonia.Styling.ThemeVariant.Light
+            || window.GetVisualDescendants().OfType<Button>().Any(b => b.IsEffectivelyVisible
+                && b.Content is "Dark mode" or "Light mode")))
+            throw new InvalidOperationException("The app must use the paper theme without a theme button.");
         using var frame = window.CaptureRenderedFrame()
             ?? throw new InvalidOperationException("No UI frame rendered.");
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
@@ -418,14 +425,6 @@ internal static class UiPreview
         Console.WriteLine($"Rendered UI preview: {Path.GetFullPath(path)}");
     }
 }
-
-internal sealed class PreviewThemeStore : CurtantControl.Services.IThemePreferenceStore
-{
-    public bool LoadDarkMode() => true;
-    public void SaveDarkMode(bool dark) { }
-}
-
-
 
 internal sealed class PreviewPaletteStore : CurtantControl.Services.ICurtainPaletteStore
 {

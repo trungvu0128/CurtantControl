@@ -201,7 +201,8 @@ public partial class MainViewModel
     private string? ResolveCameraImage(string name)
     {
         if (_cameraImagePaths.TryGetValue(name, out var path) && path is not null) return path;
-        if (name.Equals("Black Hole", StringComparison.OrdinalIgnoreCase))
+        if (name.Equals("Black Hole", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("Elevator", StringComparison.OrdinalIgnoreCase))
             return "avares://CurtantControl/Assets/RazrII/black-hole.jpg";
         if (name.Equals("Miller", StringComparison.OrdinalIgnoreCase))
             return "avares://CurtantControl/Assets/RazrII/miller.jpg";

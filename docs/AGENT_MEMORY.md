@@ -1465,3 +1465,19 @@ Developer headers. The global choice persists in appearance.json, with dark
 as the fallback. Light uses a warm paper-beige palette. Debug/Release, 109
 host checks and 800x480 theme toggle/visual checks for all three models passed.
 No release or physical Pi run.
+
+2026-12-02 published v0.12.12 from df362c9 with Dark/Light and paper beige.
+Pi Buster ARM32 Debug/Release, 109 app and 64 Python checks passed. Tested seven
+small upgrade paths (0.12.2 and 0.12.6–0.12.11) with existing settings and verified
+all 16 GitHub asset hashes. No physical Pi run.
+
+2026-12-02 removed runtime Dark mode and the header theme switch. The
+application always uses the paper-beige Light theme, including when an older
+appearance.json exists. Debug/Release, 108 app checks and all three 800x480
+theme renders passed. No release yet.
+
+2026-12-02 verified custom RAZR II artwork end to end with an app-local
+razr2-options.json entry for Studio Blue. The real Settings name picker staged
+the name, and Save applied its configured preview to the User room card.
+Debug/Release and an 800x480 render passed.
+2026-12-02 RAZR II Elevator uses the warm elevator artwork by default, including older options files without PreviewImage. Explicit mappings take precedence. Debug/Release and the 800x480 Settings-to-card check with the v0.12.12 options passed. No release.

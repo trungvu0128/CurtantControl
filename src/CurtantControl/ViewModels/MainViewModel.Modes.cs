@@ -43,7 +43,6 @@ public partial class MainViewModel
     public bool IsDeveloperScreenVisible => Mode == ApplicationMode.Developer && !IsSettingsOpen;
     public bool IsUserScreenVisible => Mode == ApplicationMode.User && !IsSettingsOpen;
     public bool IsPhotoboothScreenVisible => IsDeveloperScreenVisible || IsUserScreenVisible;
-    public Avalonia.Styling.ThemeVariant PhotoboothTheme => !IsDarkMode ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark;
     public bool CanChangeMode => !IsMoving && !_disposed && !IsPinDialogOpen && !IsUpdatesOpen && !IsPreparingUpdate;
     public bool CanStart => (Mode is ApplicationMode.User or ApplicationMode.Developer) && CanSelectScene && _razr.Model switch
     {
@@ -74,7 +73,6 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(IsRazrIIScreenVisible));
         OnPropertyChanged(nameof(IsRazr3ScreenVisible));
         OnPropertyChanged(nameof(IsCurtainPhotoboothScreenVisible));
-        OnPropertyChanged(nameof(PhotoboothTheme));
         NotifyUserActions();
     }
     partial void OnStatusChanged(string value) => OnPropertyChanged(nameof(UserStatus));

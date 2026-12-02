@@ -30,6 +30,17 @@ during movement.
   Settings and save the chosen names. Artwork follows the name between
   positions. Existing entries with no path use the stock Black Hole or Miller
   artwork or a same-name RAZR I palette preview, when available.
+
+  For a custom room, put the image in an app-relative folder such as
+  `Backgrounds/` and add an entry to the existing JSON array:
+
+  ```json
+  { "Name": "Studio Blue", "Color": "blue", "PreviewImage": "Backgrounds/blue.png" }
+  ```
+
+  In Developer, select **RAZR II**, open the gear, choose **Studio Blue** as
+  either choice name, and press **Save**. The saved name and its artwork then
+  appear on the User room card.
 - Both headers display only CAMERA RAZR I/II, without Auto or capture-device names.
   Both retain live preview and the User/Developer distinction. Choosing a model
   does not choose a different physical capture device. The corner gesture works

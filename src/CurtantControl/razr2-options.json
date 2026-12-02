@@ -15,7 +15,8 @@
   },
   {
     "Name": "Elevator",
-    "Color": "gray"
+    "Color": "gray",
+    "PreviewImage": "avares://CurtantControl/Assets/RazrII/black-hole.jpg"
   },
   {
     "Name": "Subway",

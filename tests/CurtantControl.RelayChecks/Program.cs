@@ -16,9 +16,15 @@ if (args is ["--render-updates", var updatesPath]) { UiPreview.Render(updatesPat
 if (args is ["--render-updates-small", var smallUpdatesPath]) { UiPreview.Render(smallUpdatesPath, showUpdates: true, width: 800, height: 480); return; }
 if (args is ["--render-startup-update", var startupUpdatePath]) { UiPreview.Render(startupUpdatePath, mode: "user", width: 800, height: 480, showStartupUpdate: true); return; }
 if (args is ["--render-pin", var pinPath]) { UiPreview.Render(pinPath, mode: "user", pinDialog: true); return; }
-if (args is ["--render-pin-small", var pinSmallPath]) { UiPreview.Render(pinSmallPath, mode: "user", pinDialog: true, width: 800, height: 480, light: true); return; }
+if (args is ["--render-pin-small", var pinSmallPath]) { UiPreview.Render(pinSmallPath, mode: "user", pinDialog: true, width: 800, height: 480); return; }
 if (args is ["--render-pin-settings", var pinSettingsPath]) { UiPreview.Render(pinSettingsPath, mode: "developer", pinDialog: true); return; }
 if (args is ["--verify-razr-state", var statePath]) { UiPreview.Render(statePath, mode: "user", razrII: true, verifyRazrState: true); return; }
+if (args is ["--verify-razr2-room-image", var roomName, var roomImage, var roomImageOutput])
+{
+    UiPreview.Render(roomImageOutput, width: 800, height: 480, mode: "user", razrII: true,
+        roomArtworkCheck: (roomName, roomImage));
+    return;
+}
 if (args is ["--render-razr2-user-settings", var simpleSetupPath]) { UiPreview.Render(simpleSetupPath, mode: "user", razrII: true, razrSetup: true); return; }
 if (args is ["--render-razr-selector", var selectorPath]) { UiPreview.Render(selectorPath, modelChooser: true); return; }
 if (args is ["--verify-razr2-hold", var razrHoldPath]) { UiPreview.Render(razrHoldPath, mode: "user", razrII: true, verifyModeHold: true); return; }
@@ -26,10 +32,10 @@ if (args is ["--render-razr-motor", var motorSetupPath]) { UiPreview.Render(moto
 if (args is ["--render-razr2", var razrPath]) { UiPreview.Render(razrPath, mode: "user", razrII: true); return; }
 if (args is ["--render-razr2-concept", var conceptPath, var previewPhoto]) { UiPreview.Render(conceptPath, width: 800, height: 480, mode: "user", razrII: true, verifyRazrState: true, razrPreviewPhoto: previewPhoto); return; }
 if (args is ["--render-razr2-developer", var developerRazrPath]) { UiPreview.Render(developerRazrPath, razrII: true); return; }
-if (args is ["--verify-theme-toggle", var themeModel, var themePath])
+if (args is ["--verify-paper-theme", var themeModel, var themePath])
 {
     UiPreview.Render(themePath, width: 800, height: 480, mode: themeModel == "I" ? "developer" : "user",
-        razrII: themeModel == "II", razr3: themeModel == "3" ? "screen" : null, verifyThemeToggle: true);
+        razrII: themeModel == "II", razr3: themeModel == "3" ? "screen" : null, verifyPaperTheme: true);
     return;
 }
 if (args is ["--render-razr-setup", var razrSetupPath]) { UiPreview.Render(razrSetupPath, razrSetup: true); return; }
@@ -70,7 +76,7 @@ if (args is ["--render-user", var userPath])
 }
 if (args is ["--render-user-light", var userLightPath])
 {
-    UiPreview.Render(userLightPath, mode: "user", light: true);
+    UiPreview.Render(userLightPath, mode: "user");
     return;
 }
 if (args is ["--render-user-compact", var compactUserPath])
@@ -80,17 +86,17 @@ if (args is ["--render-user-compact", var compactUserPath])
 }
 if (args is ["--render-light", var lightPath])
 {
-    UiPreview.Render(lightPath, light: true);
+    UiPreview.Render(lightPath);
     return;
 }
 if (args is ["--render-light-hover", var hoverPath])
 {
-    UiPreview.Render(hoverPath, light: true, hoverReconnect: true);
+    UiPreview.Render(hoverPath, hoverReconnect: true);
     return;
 }
 if (args is ["--render-settings-light", var lightSettingsPath])
 {
-    UiPreview.Render(lightSettingsPath, settingsScreen: true, light: true);
+    UiPreview.Render(lightSettingsPath, settingsScreen: true);
     return;
 }
 if (args is ["--render-settings", var settingsRenderPath])
@@ -691,32 +697,6 @@ await Check("JSON palette extends choices while four curtain IDs and relay assig
         await Throws<InvalidDataException>(() => { store.Save(palette); return Task.CompletedTask; });
     }
     finally { if (File.Exists(path)) File.Delete(path); }
-});
-await Check("theme switch persists both choices without changing hardware settings", async () =>
-{
-    var folder = Path.Combine(Path.GetTempPath(), "curtant-theme-" + Guid.NewGuid());
-    var path = Path.Combine(folder, "appearance.json");
-    try
-    {
-        var store = new ThemePreferenceStore(path);
-        Assert(store.LoadDarkMode(), "New preference must default to dark.");
-        var settings = new PhotoboothSettings();
-        await using (var vm = new MainViewModel(settings, themeStore: store))
-        {
-            Assert(vm.IsDarkMode && vm.ThemeSwitchLabel == "Light mode", "New installation did not default to dark.");
-            vm.ToggleThemeCommand.Execute(null);
-            Assert(!vm.IsDarkMode && vm.ThemeSwitchLabel == "Dark mode", "Light mode was not applied.");
-        }
-        await using (var vm = new MainViewModel(settings, themeStore: store))
-        {
-            Assert(!vm.IsDarkMode && settings.SimulateRelays, "Startup lost preference or changed relay settings.");
-            vm.ToggleThemeCommand.Execute(null);
-        }
-        Assert(store.LoadDarkMode(), "Dark preference did not save.");
-        File.WriteAllText(path, "broken");
-        Assert(store.LoadDarkMode(), "Invalid preference did not fall back to dark.");
-    }
-    finally { if (File.Exists(path)) File.Delete(path); if (Directory.Exists(folder)) Directory.Delete(folder); }
 });
 await Check("check relays reports initialization failure after log is cleared", async () =>
 {

@@ -10,7 +10,6 @@ using Avalonia.Media.Imaging;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Threading;
-using Avalonia.Styling;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CurtantControl.Services;
@@ -25,14 +24,11 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private CurtainRelayController? _relays;
     private string? _relaySetupError;
     private BackgroundController? _backgrounds;
-    private readonly IThemePreferenceStore _themeStore;
     private readonly ICurtainPaletteStore _paletteStore;
     private CurtainPalette _palette = new();
     private readonly ICurtainCommandStateStore? _commandStateStore;
     private readonly string[] _lastCommandStates = ["Unknown", "Unknown", "Unknown", "Unknown"];
     private bool _selectionRestored;
-    private bool _themeReady;
-    [ObservableProperty] public partial bool IsDarkMode { get; set; } = true;
     public CurtainSettingsViewModel CurtainSettings { get; }
     [ObservableProperty] public partial bool IsSettingsOpen { get; set; }
     public bool IsMainScreenVisible => !IsSettingsOpen;
@@ -74,7 +70,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     public MainViewModel(PhotoboothSettings settings, CurtainRelayController? relayController = null,
         ICurtainOrderStore? orderStore = null, ICameraCatalog? cameraCatalog = null,
-        Func<string, ICameraPreview>? cameraFactory = null, IThemePreferenceStore? themeStore = null,
+        Func<string, ICameraPreview>? cameraFactory = null,
         ICurtainPaletteStore? paletteStore = null, ICurtainCommandStateStore? commandStateStore = null,
         IRazrConfigurationStore? razrStore = null, Func<RazrConfiguration, IRazrHardware>? razrHardwareFactory = null,
         ICameraButtonSelectionStore? cameraButtonSelectionStore = null, ISwitchPinStore? switchPinStore = null,
@@ -110,10 +106,6 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             DisplayCurtains[index].DisplayLevel = index + 1;
         FixedWhiteBackground.DisplayLevel = 5;
         BackgroundOptions = BuildBackgroundOptions();
-        _themeStore = themeStore ?? new ThemePreferenceStore();
-        IsDarkMode = _themeStore.LoadDarkMode();
-        ApplyTheme();
-        _themeReady = true;
         var catalog = new CameraCatalog(settings.FfmpegPath, settings.CameraStreamUrl, automatic: true);
         _cameraCatalog = cameraCatalog ?? catalog;
         _cameraFactory = cameraFactory ?? (device => device == CameraCatalog.AutomaticCameraId
@@ -230,26 +222,6 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         OnPropertyChanged(nameof(UserCameraLabel));
         OnPropertyChanged(nameof(CameraIndicator));
         OnPropertyChanged(nameof(IsUserCameraOffline));
-    }
-    partial void OnIsDarkModeChanged(bool value)
-    {
-        OnPropertyChanged(nameof(PhotoboothTheme));
-        OnPropertyChanged(nameof(ThemeSwitchLabel));
-        ApplyTheme();
-        if (!_themeReady) return;
-        try { _themeStore.SaveDarkMode(value); }
-        catch (Exception error) { AddLog($"Appearance changed but could not save: {error.Message}"); }
-    }
-
-    public string ThemeSwitchLabel => IsDarkMode ? "Light mode" : "Dark mode";
-
-    [RelayCommand]
-    private void ToggleTheme() => IsDarkMode = !IsDarkMode;
-
-    private void ApplyTheme()
-    {
-        if (Application.Current is { } app)
-            app.RequestedThemeVariant = IsDarkMode ? ThemeVariant.Dark : ThemeVariant.Light;
     }
     partial void OnIsSettingsOpenChanged(bool value)
     {

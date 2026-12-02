@@ -2,28 +2,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="CurtantControl.App"
              xmlns:local="using:CurtantControl"
-             RequestedThemeVariant="Dark">
-             <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
-
+             RequestedThemeVariant="Light">
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.ThemeDictionaries>
-                <ResourceDictionary x:Key="Dark">
-                    <SolidColorBrush x:Key="PageBrush" Color="#15161C" />
-                    <SolidColorBrush x:Key="TextBrush" Color="#F5F3F6" />
-                    <SolidColorBrush x:Key="MutedBrush" Color="#9A9BA8" />
-                    <SolidColorBrush x:Key="SecondaryBrush" Color="#C7C8D3" />
-                    <SolidColorBrush x:Key="PanelBrush" Color="#20222B" />
-                    <SolidColorBrush x:Key="LogBrush" Color="#1D1F27" />
-                    <SolidColorBrush x:Key="LineBrush" Color="#373944" />
-                    <SolidColorBrush x:Key="AccentTextBrush" Color="#F2AA7E" />
-                    <SolidColorBrush x:Key="SelectionBrush" Color="White" />
-                    <SolidColorBrush x:Key="SuccessBrush" Color="#5DD6A1" />
-                    <SolidColorBrush x:Key="ErrorBrush" Color="#FF9BA9" />
-                    <SolidColorBrush x:Key="ReconnectBrush" Color="#2D3D56" />
-                    <SolidColorBrush x:Key="ReconnectHoverBrush" Color="#405879" />
-                    <SolidColorBrush x:Key="ReconnectPressedBrush" Color="#526D91" />
-                </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="PageBrush" Color="#E6DCCD" />
                     <SolidColorBrush x:Key="TextBrush" Color="#202334" />
