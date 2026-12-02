@@ -26,6 +26,12 @@ if (args is ["--render-razr-motor", var motorSetupPath]) { UiPreview.Render(moto
 if (args is ["--render-razr2", var razrPath]) { UiPreview.Render(razrPath, mode: "user", razrII: true); return; }
 if (args is ["--render-razr2-concept", var conceptPath, var previewPhoto]) { UiPreview.Render(conceptPath, width: 800, height: 480, mode: "user", razrII: true, verifyRazrState: true, razrPreviewPhoto: previewPhoto); return; }
 if (args is ["--render-razr2-developer", var developerRazrPath]) { UiPreview.Render(developerRazrPath, razrII: true); return; }
+if (args is ["--verify-theme-toggle", var themeModel, var themePath])
+{
+    UiPreview.Render(themePath, width: 800, height: 480, mode: themeModel == "I" ? "developer" : "user",
+        razrII: themeModel == "II", razr3: themeModel == "3" ? "screen" : null, verifyThemeToggle: true);
+    return;
+}
 if (args is ["--render-razr-setup", var razrSetupPath]) { UiPreview.Render(razrSetupPath, razrSetup: true); return; }
 if (args is ["--render-curtain-hover", var curtainHoverPath])
 {
@@ -686,7 +692,7 @@ await Check("JSON palette extends choices while four curtain IDs and relay assig
     }
     finally { if (File.Exists(path)) File.Delete(path); }
 });
-await Check("app starts dark despite a saved light preference without changing hardware settings", async () =>
+await Check("theme switch persists both choices without changing hardware settings", async () =>
 {
     var folder = Path.Combine(Path.GetTempPath(), "curtant-theme-" + Guid.NewGuid());
     var path = Path.Combine(folder, "appearance.json");
@@ -695,12 +701,16 @@ await Check("app starts dark despite a saved light preference without changing h
         var store = new ThemePreferenceStore(path);
         Assert(store.LoadDarkMode(), "New preference must default to dark.");
         var settings = new PhotoboothSettings();
-        await using (var vm = new MainViewModel(settings, themeStore: store)) vm.IsDarkMode = false;
         await using (var vm = new MainViewModel(settings, themeStore: store))
         {
-            Assert(vm.IsDarkMode && settings.SimulateRelays, "Old light preference overrode kiosk dark default or relay setting changed.");
-            Assert(!store.LoadDarkMode(), "Startup unnecessarily rewrote the old preference.");
-            store.SaveDarkMode(true);
+            Assert(vm.IsDarkMode && vm.ThemeSwitchLabel == "Light mode", "New installation did not default to dark.");
+            vm.ToggleThemeCommand.Execute(null);
+            Assert(!vm.IsDarkMode && vm.ThemeSwitchLabel == "Dark mode", "Light mode was not applied.");
+        }
+        await using (var vm = new MainViewModel(settings, themeStore: store))
+        {
+            Assert(!vm.IsDarkMode && settings.SimulateRelays, "Startup lost preference or changed relay settings.");
+            vm.ToggleThemeCommand.Execute(null);
         }
         Assert(store.LoadDarkMode(), "Dark preference did not save.");
         File.WriteAllText(path, "broken");

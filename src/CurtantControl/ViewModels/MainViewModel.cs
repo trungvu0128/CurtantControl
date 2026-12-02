@@ -111,8 +111,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         FixedWhiteBackground.DisplayLevel = 5;
         BackgroundOptions = BuildBackgroundOptions();
         _themeStore = themeStore ?? new ThemePreferenceStore();
-        // The kiosk now always starts dark, including installations with an old light preference.
-        IsDarkMode = true;
+        IsDarkMode = _themeStore.LoadDarkMode();
         ApplyTheme();
         _themeReady = true;
         var catalog = new CameraCatalog(settings.FfmpegPath, settings.CameraStreamUrl, automatic: true);
@@ -235,11 +234,17 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     partial void OnIsDarkModeChanged(bool value)
     {
         OnPropertyChanged(nameof(PhotoboothTheme));
+        OnPropertyChanged(nameof(ThemeSwitchLabel));
         ApplyTheme();
         if (!_themeReady) return;
         try { _themeStore.SaveDarkMode(value); }
         catch (Exception error) { AddLog($"Appearance changed but could not save: {error.Message}"); }
     }
+
+    public string ThemeSwitchLabel => IsDarkMode ? "Light mode" : "Dark mode";
+
+    [RelayCommand]
+    private void ToggleTheme() => IsDarkMode = !IsDarkMode;
 
     private void ApplyTheme()
     {

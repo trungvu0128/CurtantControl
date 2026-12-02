@@ -25,13 +25,13 @@
                     <SolidColorBrush x:Key="ReconnectPressedBrush" Color="#526D91" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="PageBrush" Color="#F4F5F8" />
+                    <SolidColorBrush x:Key="PageBrush" Color="#E6DCCD" />
                     <SolidColorBrush x:Key="TextBrush" Color="#202334" />
                     <SolidColorBrush x:Key="MutedBrush" Color="#596174" />
                     <SolidColorBrush x:Key="SecondaryBrush" Color="#414B60" />
-                    <SolidColorBrush x:Key="PanelBrush" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="LogBrush" Color="#E8ECF3" />
-                    <SolidColorBrush x:Key="LineBrush" Color="#C8CFDC" />
+                    <SolidColorBrush x:Key="PanelBrush" Color="#F6F0E8" />
+                    <SolidColorBrush x:Key="LogBrush" Color="#EFE7DA" />
+                    <SolidColorBrush x:Key="LineBrush" Color="#BEB09D" />
                     <SolidColorBrush x:Key="AccentTextBrush" Color="#974719" />
                     <SolidColorBrush x:Key="SelectionBrush" Color="#26344C" />
                     <SolidColorBrush x:Key="SuccessBrush" Color="#14734C" />

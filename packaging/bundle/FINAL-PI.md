@@ -115,8 +115,8 @@ app nên được giữ qua cập nhật và có trong backup. PIN chỉ khóa S
 cách vào Developer mode bằng giữ góc dưới phải3giây vẫn giữ nguyên.
 
 
-Từ0.10.1: bỏ nút Dark/Light trên cả hai màn Razr, luôn khởi động Dark mode
-kể cả máy trước đó đã lưu Light mode.
+Chọn **Light mode** hoặc **Dark mode** cạnh **Switch Razr**. Light mode dùng
+nền màu giấy be. App lưu chế độ đã chọn và mặc định dùng Dark mode khi cài mới.
 
 
 Từ0.10.5: sửa Stop app chờ camera mãi. Nhả relay trước, giới hạn chờ camera3giây.

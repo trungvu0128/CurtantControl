@@ -1453,3 +1453,15 @@ field in razr2-options.json. The original room names retain stock artwork on
 older configurations. The selector retains two name fields, and changing those
 names changes their artwork. The room selector uses a complete mirrorless camera illustration.
 Debug/Release, 109 checks and the left/right camera renders passed. No release.
+
+2026-12-02 published v0.12.11 from 5e7a143. Pi Buster ARM32 Debug/Release,
+109 app checks, 64 Python tests and all six small upgrades (0.12.2 and
+0.12.6–0.12.10) passed. Upgrade test verified an edited razr2-options.json
+stayed byte-for-byte intact. All 14 GitHub asset digests matched.
+No physical Pi test.
+
+2026-12-02 restored the Dark/Light switch next to Switch Razr in User and
+Developer headers. The global choice persists in appearance.json, with dark
+as the fallback. Light uses a warm paper-beige palette. Debug/Release, 109
+host checks and 800x480 theme toggle/visual checks for all three models passed.
+No release or physical Pi run.

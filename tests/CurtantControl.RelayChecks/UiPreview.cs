@@ -44,7 +44,7 @@ internal static class UiPreview
         Console.WriteLine("Verified window closes after synchronous cleanup and stuck camera; repeated Stop never skips relay release.");
     }
 
-    public static void Render(string path, bool settingsScreen = false, int width = 1280, int height = 760, bool liveSample = false, bool light = false, bool hoverReconnect = false, string mode = "developer", bool hoverCurtain = false, bool verifyModeHold = false, bool nearestRelayOne = false, bool razrII = false, bool razrSetup = false, bool setupBottom = false, bool modelChooser = false, bool verifyRazrState = false, bool pinDialog = false, bool showUpdates = false, bool showStartupUpdate = false, string? razr3 = null, string? razrPreviewPhoto = null)
+    public static void Render(string path, bool settingsScreen = false, int width = 1280, int height = 760, bool liveSample = false, bool light = false, bool hoverReconnect = false, string mode = "developer", bool hoverCurtain = false, bool verifyModeHold = false, bool nearestRelayOne = false, bool razrII = false, bool razrSetup = false, bool setupBottom = false, bool modelChooser = false, bool verifyRazrState = false, bool pinDialog = false, bool showUpdates = false, bool showStartupUpdate = false, string? razr3 = null, string? razrPreviewPhoto = null, bool verifyThemeToggle = false)
     {
         AppBuilder.Configure<CurtantControl.App>().UseSkia()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
@@ -314,6 +314,26 @@ internal static class UiPreview
             var scroll = window.GetVisualDescendants().OfType<ScrollViewer>().Single(v => v.Name == "SetupScroll");
             scroll.Offset = new Vector(0, scroll.Extent.Height);
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        }
+        if (verifyThemeToggle)
+        {
+            var button = window.GetVisualDescendants().OfType<Button>().Single(b =>
+                b.IsEffectivelyVisible && b.Command == viewModel.ToggleThemeCommand);
+            void TapTheme()
+            {
+                window.UpdateLayout();
+                var center = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(center, Avalonia.Input.MouseButton.Left);
+                window.MouseUp(center, Avalonia.Input.MouseButton.Left);
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            }
+            TapTheme();
+            if (viewModel.IsDarkMode || button.Content as string != "Dark mode")
+                throw new InvalidOperationException("The theme button did not apply Light mode.");
+            TapTheme();
+            if (!viewModel.IsDarkMode || button.Content as string != "Light mode")
+                throw new InvalidOperationException("The theme button did not apply Dark mode.");
+            TapTheme();
         }
         using var frame = window.CaptureRenderedFrame()
             ?? throw new InvalidOperationException("No UI frame rendered.");

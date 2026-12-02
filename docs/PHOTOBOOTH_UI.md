@@ -1,8 +1,9 @@
-# Appearance (0.10.1)
+# Appearance
 
-Dark/Light controls are removed from both Razr headers in User and Developer
-modes. The app always starts in Dark mode, ignoring an older saved light preference.
-The layout closes the removed control gap; other header controls keep their size.
+Use **Light mode** or **Dark mode** next to **Switch Razr** in User or
+Developer mode. The preference applies across the application and is stored
+in per-user `appearance.json`. Light mode has a warm paper-colored background.
+A new installation starts in Dark mode.
 
 # Current access controls (0.10.0)
 
@@ -246,7 +247,7 @@ re-activated. Set EnablePythonCameraActivation=false to disable this behavior.
 
 ## Appearance
 
-Use the Dark/Light switch beside the gear icon. Both screens and Fluent dropdowns update immediately, while curtain colors and video remain unchanged. Preference persists per user in <LocalApplicationData>/CurtantControl/appearance.json; hardware configuration is not rewritten. Default/fallback is dark. Save failures appear in the activity log.
+Use the theme switch beside **Switch Razr**. The theme updates immediately, including Fluent dropdowns. The app saves the preference in per-user `appearance.json`. The default and fallback are Dark mode. Save failures appear in the activity log.
 
 Clicking an already-highlighted background color is a no-op: it does not repeat relay commands or add log entries. Selecting another color or using Close all clears that selection, allowing it to be requested again.
 
