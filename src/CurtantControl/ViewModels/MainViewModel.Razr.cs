@@ -20,6 +20,7 @@ public partial class MainViewModel
     private DateTimeOffset _selectedCameraButtonSavedAt;
     private ICameraButtonSelectionStore? _cameraButtonSelectionStore;
     private Dictionary<string, string> _cameraColorKeys = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, string?> _cameraImagePaths = new(StringComparer.OrdinalIgnoreCase);
     public IReadOnlyList<CurtainColorPreset> CameraPositionChoices { get; private set; } = Array.Empty<CurtainColorPreset>();
     public CurtainColorPreset? CameraPosition1Choice
     {
@@ -157,6 +158,7 @@ public partial class MainViewModel
             var options = CameraPositionNameCatalog.LoadOptions();
             _cameraPositionPresets = options.Select(o => o.Name).ToArray();
             _cameraColorKeys = options.ToDictionary(o => o.Name, o => o.Color, StringComparer.OrdinalIgnoreCase);
+            _cameraImagePaths = options.ToDictionary(o => o.Name, o => o.PreviewImage, StringComparer.OrdinalIgnoreCase);
         }
         catch (Exception error) { AddLog($"Could not load razr2-options.json; keeping current choices: {error.Message}"); }
         RefreshCameraChoices();
@@ -184,8 +186,8 @@ public partial class MainViewModel
     {
         CameraPositions = !IsRazrII ? Array.Empty<CurtainOption>() : new[]
         {
-            new CurtainOption(101, _razr.Position1Name, ResolveCameraColor(_razr.Position1Name)) { SelectCommand = SelectCameraPositionCommand },
-            new CurtainOption(102, _razr.Position2Name, ResolveCameraColor(_razr.Position2Name)) { SelectCommand = SelectCameraPositionCommand }
+            new CurtainOption(101, _razr.Position1Name, ResolveCameraColor(_razr.Position1Name), ResolveCameraImage(_razr.Position1Name)) { SelectCommand = SelectCameraPositionCommand },
+            new CurtainOption(102, _razr.Position2Name, ResolveCameraColor(_razr.Position2Name), ResolveCameraImage(_razr.Position2Name)) { SelectCommand = SelectCameraPositionCommand }
         };
         if (IsRazrII) RestoreCameraSelection();
         OnPropertyChanged(nameof(SelectionColor));
@@ -194,6 +196,16 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(SecondCameraPosition));
         foreach (var property in new[] { nameof(SceneOptions), nameof(PhotoboothBackgrounds), nameof(SceneRows), nameof(IsRazrI), nameof(IsRazrII), nameof(IsRazr3), nameof(RazrTitle), nameof(SceneHeading), nameof(HardwareSummary), nameof(CanSelectScene), nameof(ShowCurtainSettingsButton), nameof(IsRazrIScreenVisible), nameof(IsRazrIIScreenVisible), nameof(IsRazr3ScreenVisible), nameof(IsCurtainPhotoboothScreenVisible) })
             OnPropertyChanged(property);
+    }
+
+    private string? ResolveCameraImage(string name)
+    {
+        if (_cameraImagePaths.TryGetValue(name, out var path) && path is not null) return path;
+        if (name.Equals("Black Hole", StringComparison.OrdinalIgnoreCase))
+            return "avares://CurtantControl/Assets/RazrII/black-hole.jpg";
+        if (name.Equals("Miller", StringComparison.OrdinalIgnoreCase))
+            return "avares://CurtantControl/Assets/RazrII/miller.jpg";
+        return _palette.Colors.FirstOrDefault(preset => preset.Name.Equals(name, StringComparison.OrdinalIgnoreCase))?.PreviewImage;
     }
 
     partial void OnIsRazrSettingsOpenChanged(bool value) => OnPropertyChanged(nameof(IsCurtainSettingsVisible));

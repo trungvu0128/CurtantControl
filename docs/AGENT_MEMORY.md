@@ -1440,3 +1440,16 @@ and the camera centered above the card gap. Debug/Release Buster ARM32 build,
 Verified the full archive, all four small patches (0.12.2, 0.12.6, 0.12.7,
 0.12.8) against their own packaged updaters, and ten GitHub asset checksums.
 No physical Pi run.
+
+2026-12-02 published v0.12.10 from 155d70c. RAZR II User shows a smaller
+offline heading and aligns the taller preview with the divider. Debug/Release,
+108 app checks, 64 Python tests, 800x480/1280x760 renders and Pi Buster ARM32
+packaging passed. Verified five small upgrade paths (0.12.2 and 0.12.6–0.12.9)
+against their own packaged updaters, including config and backups. All 12
+GitHub asset digests matched. No physical Pi test.
+
+2026-12-02 RAZR II room artwork is configured by the optional PreviewImage
+field in razr2-options.json. The original room names retain stock artwork on
+older configurations. The selector retains two name fields, and changing those
+names changes their artwork. The room selector uses a complete mirrorless camera illustration.
+Debug/Release, 109 checks and the left/right camera renders passed. No release.

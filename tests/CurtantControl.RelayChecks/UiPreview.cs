@@ -204,6 +204,8 @@ internal static class UiPreview
                 ? new Rect(origin, end)
                 : throw new InvalidOperationException("RAZR II control is outside the rendered window.");
             var firstBounds = OnWindow(firstCard);
+            if (firstCard.GetVisualDescendants().OfType<RoomArtwork>().Single().Source is null)
+                throw new InvalidOperationException("The room card did not load the artwork assigned to its name.");
             var secondBounds = OnWindow(secondCard);
             var previewBounds = OnWindow(preview);
             var stateBounds = OnWindow(state);

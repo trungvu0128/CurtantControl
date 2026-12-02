@@ -6,7 +6,7 @@ using System.Text.Json;
 
 namespace CurtantControl.Services;
 
-public sealed record CameraNameColor(string Name, string Color);
+public sealed record CameraNameColor(string Name, string Color, string? PreviewImage = null);
 
 public static class CameraPositionNameCatalog
 {
@@ -26,7 +26,12 @@ public static class CameraPositionNameCatalog
         if (values.Length is < 2 or > 100 || values.Any(v => v is null || string.IsNullOrWhiteSpace(v.Name)
             || v.Name.Trim().Length > 40 || string.IsNullOrWhiteSpace(v.Color) || v.Color.Length > 64))
             throw new InvalidDataException("Supply 2–100 name/color entries, names of 1–40 characters.");
-        var normalized = values.Select(v => new CameraNameColor(v.Name.Trim(), v.Color.Trim())).ToArray();
+        var normalized = values.Select(v => v with
+        {
+            Name = v.Name.Trim(),
+            Color = v.Color.Trim(),
+            PreviewImage = string.IsNullOrWhiteSpace(v.PreviewImage) ? null : v.PreviewImage.Trim()
+        }).ToArray();
         if (normalized.Select(v => v.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != normalized.Length)
             throw new InvalidDataException("Razr II option names must be unique.");
         return normalized;

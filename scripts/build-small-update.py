@@ -29,6 +29,11 @@ def files_for_patch(old, new):
                 and p.relative_to(root).as_posix() != 'VERSION.txt'}
     before, after = scan(old), scan(new)
     changed = {name for name in before.keys() | after.keys() if before.get(name) != after.get(name)}
+    # Full upgrades also preserve the installed options file. A revised
+    # template is for fresh installs and should not block a small update.
+    camera_options = PAYLOAD + 'razr2-options.json'
+    if camera_options in before and camera_options in after:
+        changed.discard(camera_options)
     if 'install.sh' in changed and 'install.sh' in before and 'install.sh' in after:
         # The manual wrapper is not installed on Pi. Allow its cleanup tail while
         # still comparing every line that affects how setup is launched.

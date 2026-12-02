@@ -14,15 +14,22 @@ during movement.
   Existing photobooth.json relay pins, polarity and pulse timing remain unchanged.
 - **Razr II** has a separate two-position screen and camera settings. Black Hole
   and Miller initially use 45/135 degrees. User mode shows two illustrated room
-  cards and one live preview. A mint border marks the staged position. Press
-  **STATE** to apply it, and watch the indeterminate activity indicator while
-  the command is running. The Developer gear opens **Camera Razr II · Settings**: two choice names,
-  two angles and wait time. Developer has a collapsed **Advanced motor setup**
+  cards and one live preview. The camera illustration sits above the gap
+  between the cards. Its beam and the mint border mark the selected position.
+  The preview starts level with the top of the vertical divider and shows a
+  compact status label above it. Press **STATE** to apply the selection. An
+  indeterminate activity indicator appears while the command runs.
+  In Developer mode, the gear opens **Camera Razr II · Settings** with two
+  choice names, two angles and the wait time. Developer has a collapsed **Advanced motor setup**
   section for simulation, wiring/travel confirmation, angle limits.
   Calibration voltage, full-scale, stability threshold and I2C address values
-  remain internal/persisted and are no longer exposed in the settings UI. User saves
-  only the five basic fields; hardware settings are preserved.
+  remain stored in the configuration. User mode hides the settings gear.
   There are no curtain/color/layer or relay-check controls on that screen.
+  Set the optional `PreviewImage` for a name in `razr2-options.json` beside the
+  executable, for example `"PreviewImage": "Backgrounds/green.png"`. Reopen
+  Settings and save the chosen names. Artwork follows the name between
+  positions. Existing entries with no path use the stock Black Hole or Miller
+  artwork or a same-name RAZR I palette preview, when available.
 - Both headers display only CAMERA RAZR I/II, without Auto or capture-device names.
   Both retain live preview and the User/Developer distinction. Choosing a model
   does not choose a different physical capture device. The corner gesture works

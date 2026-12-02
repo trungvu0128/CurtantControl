@@ -1586,15 +1586,33 @@ await Check("combined camera options JSON keeps name and color together", async 
     var path = Path.Combine(folder, "options.json");
     try
     {
-        var json = System.Text.Json.JsonSerializer.Serialize(new[] { new CameraNameColor(" Room A ","#123456"), new CameraNameColor("Room B","pink") });
+        var json = System.Text.Json.JsonSerializer.Serialize(new[]
+        {
+            new CameraNameColor(" Room A ", "#123456", " Backgrounds/pink.png "),
+            new CameraNameColor("Room B", "pink")
+        });
         File.WriteAllText(path,json);
         var loaded = CameraPositionNameCatalog.LoadOptions(path);
-        Assert(loaded[0] == new CameraNameColor("Room A","#123456") && loaded[1].Color == "pink", "Combined values lost.");
+        Assert(loaded[0] == new CameraNameColor("Room A", "#123456", "Backgrounds/pink.png")
+            && loaded[1] == new CameraNameColor("Room B", "pink"), "Combined values or optional art mapping lost.");
         Assert(File.ReadAllText(path) == json, "Options JSON rewritten.");
         File.WriteAllText(path, System.Text.Json.JsonSerializer.Serialize(new[]{new CameraNameColor("A","pink"),new CameraNameColor("a","green")}));
         await Throws<InvalidDataException>(() => { CameraPositionNameCatalog.LoadOptions(path); return Task.CompletedTask; });
     }
     finally { Directory.Delete(folder,true); }
+});
+await Check("RAZR II built-in artwork follows the configured name across slots", async () =>
+{
+    var store = new MemoryRazrStore { Value = new() { Model = RazrModel.RazrII } };
+    await using var vm = new MainViewModel(new PhotoboothSettings(), razrStore: store);
+    var original = vm.CameraPositions.Select(c => c.PreviewImage).ToArray();
+    Assert(original.All(path => path is not null) && original[0] != original[1], "Missing distinct room art.");
+    vm.EnterDeveloperModeCommand.Execute(null);
+    vm.OpenCameraSettingsCommand.Execute(null);
+    vm.CameraPosition1Choice = vm.CameraPositionChoices.Single(choice => choice.Name == "Miller");
+    vm.CameraPosition2Choice = vm.CameraPositionChoices.Single(choice => choice.Name == "Black Hole");
+    vm.SaveRazrSettingsCommand.Execute(null);
+    Assert(vm.CameraPositions.Select(c => c.PreviewImage).SequenceEqual(original.Reverse()), "Artwork did not follow the saved names.");
 });
 await Check("Razr II selected state matches Razr I repeat and browse-back behavior", async () =>
 {

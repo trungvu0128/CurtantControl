@@ -5,11 +5,13 @@
   },
   {
     "Name": "Black Hole",
-    "Color": "black"
+    "Color": "black",
+    "PreviewImage": "avares://CurtantControl/Assets/RazrII/black-hole.jpg"
   },
   {
     "Name": "Miller",
-    "Color": "silver"
+    "Color": "silver",
+    "PreviewImage": "avares://CurtantControl/Assets/RazrII/miller.jpg"
   },
   {
     "Name": "Elevator",

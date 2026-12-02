@@ -53,6 +53,11 @@ class UpdateWorkerTests(unittest.TestCase):
             script = b'#!/bin/sh\nset -eu\npython3 setup.py "$@"\n' + builder.MANUAL_CLEANUP + b'echo cleanup\n'
             (new / 'install.sh').write_bytes(script)
             self.assertEqual(builder.files_for_patch(old, new), ({}, {}))
+            for folder, contents in ((old, b'[]'), (new, b'[{"Name":"Miller","PreviewImage":"miller.jpg"}]')):
+                options = folder / builder.PAYLOAD / 'razr2-options.json'
+                options.parent.mkdir(parents=True)
+                options.write_bytes(contents)
+            self.assertEqual(builder.files_for_patch(old, new), ({}, {}))
             (new / 'install.sh').write_bytes(script.replace(b'python3 setup.py', b'python3 setup.py --skip-packages'))
             with self.assertRaisesRegex(ValueError, 'Full update required'):
                 builder.files_for_patch(old, new)
