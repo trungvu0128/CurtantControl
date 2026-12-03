@@ -101,7 +101,7 @@
    <Viewbox Width="217.35" Height="58.59" Stretch="Uniform" VerticalAlignment="Center"><views:RazrBadge Text="CAMERA RAZR II" /></Viewbox>
    <Viewbox Grid.Column="1" Height="49.14" Stretch="Uniform" HorizontalAlignment="Right" VerticalAlignment="Center">
    <StackPanel Orientation="Horizontal" Spacing="12">
-    <Button Command="{Binding OpenRazrSettingsCommand}" IsEnabled="{Binding CanSwitchRazr}" Content="Switch Razr" Height="52" CornerRadius="12" />
+    <views:SwitchRazrButton Command="{Binding OpenRazrSettingsCommand}" IsEnabled="{Binding CanSwitchRazr}" Content="Switch Razr" Height="52" CornerRadius="12" />
     <Button IsVisible="{Binding IsDeveloperScreenVisible}" Command="{Binding EditSwitchPinCommand}" Content="Switch PIN" Height="52" CornerRadius="12" />
     <Button IsVisible="{Binding IsDeveloperScreenVisible}" Command="{Binding OpenUpdatesCommand}" Content="Updates" Height="52" CornerRadius="12" />
     <TextBlock IsVisible="{Binding IsDeveloperScreenVisible}" Text="{Binding RelayMode}" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" />

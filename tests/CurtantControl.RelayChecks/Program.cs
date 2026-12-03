@@ -17,6 +17,12 @@ if (args is ["--render-updates-small", var smallUpdatesPath]) { UiPreview.Render
 if (args is ["--render-startup-update", var startupUpdatePath]) { UiPreview.Render(startupUpdatePath, mode: "user", width: 800, height: 480, showStartupUpdate: true); return; }
 if (args is ["--render-pin", var pinPath]) { UiPreview.Render(pinPath, mode: "user", pinDialog: true); return; }
 if (args is ["--render-pin-small", var pinSmallPath]) { UiPreview.Render(pinSmallPath, mode: "user", pinDialog: true, width: 800, height: 480); return; }
+if (args is ["--verify-switch-razr-touch", "I" or "II" or "3", var switchRazrPath])
+{
+    UiPreview.Render(switchRazrPath, width: 800, height: 480, mode: "user", pinDialog: true,
+        razrII: args[1] == "II", razr3: args[1] == "3" ? "demo" : null);
+    return;
+}
 if (args is ["--render-pin-settings", var pinSettingsPath]) { UiPreview.Render(pinSettingsPath, mode: "developer", pinDialog: true); return; }
 if (args is ["--verify-razr-state", var statePath]) { UiPreview.Render(statePath, mode: "user", razrII: true, verifyRazrState: true); return; }
 if (args is ["--verify-razr2-room-image", var roomName, var roomImage, var roomImageOutput])

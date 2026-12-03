@@ -136,7 +136,7 @@ internal static class UiPreview
                 throw new InvalidOperationException("The saved name did not resolve to its configured JSON artwork.");
             Console.WriteLine("Verified the Settings name picker, saved room name, and rendered JSON artwork.");
         }
-        if (razr3 is not null)
+        if (razr3 is not null && !pinDialog)
         {
             var activeView = window.GetVisualDescendants().OfType<UserControl>().Single(view =>
                 view.IsEffectivelyVisible && (view is UserPhotoboothView || view is Razr3SettingsView));
@@ -363,11 +363,64 @@ internal static class UiPreview
             if (viewModel.MaskedPin != "— — — —") throw new InvalidOperationException("Touch delete failed.");
             TapPin("Cancel");
             if (viewModel.IsPinDialogOpen || viewModel.IsModelSelectionOpen) throw new InvalidOperationException("Touch Cancel failed.");
-            viewModel.OpenRazrSettingsCommand.Execute(null);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var switchButton = window.GetVisualDescendants().OfType<Button>()
+                .Single(b => b.IsEffectivelyVisible && b.Content is "Switch Razr");
+            var (buttonWidth, buttonHeight) = (switchButton.Bounds.Width, switchButton.Bounds.Height);
+            Point OnWindow(double x, double y) => switchButton.TranslatePoint(new Point(x, y), window)!.Value;
+            var center = OnWindow(buttonWidth / 2, buttonHeight / 2);
+            var outside = OnWindow(-3, buttonHeight / 2);
+            void EnsureSwitchClosed(string gesture)
+            {
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                if (viewModel.IsPinDialogOpen || viewModel.IsModelSelectionOpen)
+                    throw new InvalidOperationException($"Switch Razr opened after {gesture}.");
+            }
+
+            void TouchSwitch(Point press, Point release, string gesture)
+            {
+                using var contact = window.TouchBegin(press);
+                EnsureSwitchClosed($"the press of {gesture}");
+                if (press != release) window.TouchMove(contact, release);
+                window.TouchEnd(contact, release);
+            }
+
+            foreach (var (point, location) in new[]
+            {
+                (outside, "left edge"),
+                (OnWindow(buttonWidth + 3, buttonHeight / 2), "right edge"),
+                (OnWindow(buttonWidth / 2, -3), "top edge"),
+                (OnWindow(buttonWidth / 2, buttonHeight + 3), "bottom edge"),
+                (OnWindow(1, 1), "outside the rounded corner"),
+                (OnWindow(-160, buttonHeight / 2), "empty header"),
+                (OnWindow(buttonWidth + 34, buttonHeight / 2), "adjacent logo")
+            })
+            {
+                TouchSwitch(point, point, $"a tap at {location}");
+                EnsureSwitchClosed($"a tap at {location}");
+            }
+            TouchSwitch(outside, center, "a drag into the button");
+            EnsureSwitchClosed("a drag into the button");
+            TouchSwitch(center, outside, "a drag out of the button");
+            EnsureSwitchClosed("a drag out of the button");
+            window.TouchBegin(center).Dispose();
+            EnsureSwitchClosed("a cancelled touch");
+            using (var first = window.TouchBegin(center))
+            {
+                TouchSwitch(center, center, "a second finger tap while the first is held");
+                EnsureSwitchClosed("a second finger tap while the first is held");
+                window.TouchEnd(first, outside);
+                EnsureSwitchClosed("releasing the first finger outside the button");
+            }
+
+            TouchSwitch(center, center, "a tap inside the button");
+            if (!viewModel.IsPinDialogOpen)
+                throw new InvalidOperationException("Switch Razr did not open the PIN prompt from inside the button.");
             foreach (var digit in "1234") TapPin(digit.ToString());
             TapPin("OK");
             if (!viewModel.IsModelSelectionOpen || viewModel.IsPinDialogOpen) throw new InvalidOperationException("Touch PIN verification failed.");
-            Console.WriteLine("Verified actual onscreen numeric buttons, delete, Cancel and authenticated chooser.");
+            Console.WriteLine("Verified Switch Razr touch bounds, cancellation, multiple contacts and authenticated PIN chooser.");
         }
         if ((mode == "user" || mode == "developer") && liveSample && razr3 is null)
         {

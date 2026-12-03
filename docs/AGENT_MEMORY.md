@@ -1491,3 +1491,7 @@ Debug/Release and an 800x480 render passed.
 2026-12-02 published v0.12.15 from 8befd7a for Pi Buster ARM32. Used the v0.12.14 packaged colors.defaults.json bytes for small-update compatibility. Verified ten upgrade paths preserving settings and 22 public asset hashes. No physical Pi run.
 
 2026-12-02 v0.12.16 extends both ends of the right-hand camera outline toward the red dot. Verified Debug/Release and the 800x480 RAZR II render.
+
+2026-12-02 published v0.12.16 from 154cffb. Pi Buster ARM32 cross-publish, 108 checks, 11 small upgrade paths and 24 public asset hashes passed. Test temporary copies are cleaned per baseline to limit disk use. No physical Pi run.
+
+2026-12-03 Switch Razr requires the same touch contact to begin and end within the rounded button on both headers. At 800x480, v0.12.16 opened the PIN when a second finger tapped during a held press. The fixed build passed touch edge, empty header, logo, drag, cancellation, multi-touch and PIN checks for RAZR I, II and 3. Debug/Release and 108 app checks passed. The intermittent Raspberry Pi issue still needs hardware verification.
