@@ -65,5 +65,17 @@
   {
     "Name": "Modern",
     "Color": "modern"
+  },
+  {
+    "Name": "PS Pass I",
+    "Color": "gray"
+  },
+  {
+    "Name": "PS Pass II",
+    "Color": "gray"
+  },
+  {
+    "Name": "PS Pass III",
+    "Color": "gray"
   }
 ]
