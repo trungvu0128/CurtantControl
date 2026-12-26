@@ -79,9 +79,9 @@ internal static class UpdateChecks
             }
             finally { if(Directory.Exists(folder)) Directory.Delete(folder,true); }
         });
-        await check("startup checks once without blocking User controls, only notifies and never installs", async () =>
+        await check("startup checks once without blocking User controls and only notifies when install is unavailable", async () =>
         {
-            var service = new FakeUpdates();
+            var service = new FakeUpdates { CanInstallValue = false };
             await using var vm = new MainViewModel(new(), cameraCatalog:new FakeCameraCatalog(), updateService:service);
             vm.EnterUserModeCommand.Execute(null);
             var first=vm.CheckForUpdatesOnStartupAsync();
@@ -95,6 +95,28 @@ internal static class UpdateChecks
             assert(!vm.IsUpdatesOpen && service.Installs==0,"User bypassed Developer update gate.");
             vm.DismissUpdateCommand.Execute(null); assert(!vm.HasUpdateNotification,"Notice did not dismiss.");
         });
+        await check("startup automatically downloads, prepares and hands off update when install is supported", async () =>
+        {
+            foreach(var fail in new[]{false,true})
+            {
+                var service = new FakeUpdates { FailInstall = fail };
+                await using var vm = new MainViewModel(new(), cameraCatalog:new FakeCameraCatalog(), updateService:service);
+                vm.EnterUserModeCommand.Execute(null);
+                var closes = 0; vm.UpdateInstallReady += () => closes++;
+                var startup = vm.CheckForUpdatesOnStartupAsync();
+                service.Result.TrySetResult(GitHubAppUpdates.ParseRelease(ReleaseJson(),"0.10.5"));
+                var wait = System.Diagnostics.Stopwatch.StartNew();
+                while (!vm.IsPreparingUpdate && wait.Elapsed < TimeSpan.FromSeconds(5)) await Task.Delay(20);
+                assert(vm.IsPreparingUpdate && vm.IsStartupUpdateBannerVisible && vm.StartupUpdateBannerText.Contains("0.11.0") && closes==0,
+                    "Auto-update did not start preparing with visible progress banner before closing.");
+                service.Prepared.TrySetResult();
+                await startup;
+                assert(service.Checks==1 && service.Installs==1 && closes==(fail?0:1) && service.Cancels==(fail?1:0),
+                    "Auto-update handoff/failure recovery failed.");
+                if (fail) assert(vm.CanSelectScene && vm.HasUpdateNotification && !vm.IsStartupUpdateBannerVisible,
+                    "Failed auto-update did not keep app usable with retry notice.");
+            }
+        });
         await check("Developer update waits for prepared worker before requesting close; errors keep app open", async () =>
         {
             foreach(var fail in new[]{false,true})
@@ -102,7 +124,8 @@ internal static class UpdateChecks
                 var service=new FakeUpdates { FailInstall=fail };
                 service.Result.TrySetResult(GitHubAppUpdates.ParseRelease(ReleaseJson(),"0.10.5"));
                 await using var vm=new MainViewModel(new(),cameraCatalog:new FakeCameraCatalog(),updateService:service);
-                await vm.CheckForUpdatesOnStartupAsync(); vm.EnterDeveloperModeCommand.Execute(null); vm.OpenUpdatesCommand.Execute(null);
+                vm.EnterDeveloperModeCommand.Execute(null); vm.OpenUpdatesCommand.Execute(null);
+                await vm.CheckUpdatesCommand.ExecuteAsync(null);
                 var closes=0; vm.UpdateInstallReady+=()=>closes++;
                 var prepare=vm.InstallUpdateCommand.ExecuteAsync(null);
                 assert(vm.IsPreparingUpdate && closes==0 && !vm.CanSelectScene,"App closed before worker ready.");
@@ -115,7 +138,8 @@ internal static class UpdateChecks
             var service=new FakeUpdates();
             service.Result.TrySetResult(GitHubAppUpdates.ParseRelease(ReleaseJson(),"0.10.5"));
             await using var vm=new MainViewModel(new(),cameraCatalog:new FakeCameraCatalog(),updateService:service);
-            await vm.CheckForUpdatesOnStartupAsync(); vm.EnterDeveloperModeCommand.Execute(null); vm.OpenUpdatesCommand.Execute(null);
+            vm.EnterDeveloperModeCommand.Execute(null); vm.OpenUpdatesCommand.Execute(null);
+            await vm.CheckUpdatesCommand.ExecuteAsync(null);
             var closes=0; vm.UpdateInstallReady+=()=>closes++;
             var prepare=vm.InstallUpdateCommand.ExecuteAsync(null); vm.CloseUpdatesCommand.Execute(null); await prepare;
             assert(closes==0 && service.Cancels==1 && !vm.IsUpdatesOpen && vm.CanSelectScene,"Cancel closed/blocked app or left worker armed.");
@@ -131,7 +155,8 @@ internal static class UpdateChecks
 internal sealed class FakeUpdates : IAppUpdateService
 {
     public string CurrentVersion=>"0.10.5-buster";
-    public bool CanInstall=>true;
+    public bool CanInstallValue = true;
+    public bool CanInstall=>CanInstallValue;
     public string? LastInstallMessage=>null;
     public int Checks,Installs,Cancels;
     public bool FailInstall;

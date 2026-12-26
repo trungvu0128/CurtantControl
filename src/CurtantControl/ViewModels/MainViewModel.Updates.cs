@@ -30,21 +30,24 @@ public partial class MainViewModel
     public string LastUpdateOutcome => _updates.LastInstallMessage ?? "";
     public string UpdateNotification => $"Update {LatestAppVersion} available";
     private bool CanShowUpdateBanner => !IsUpdatesOpen && !IsSettingsOpen && !IsPinDialogOpen && !IsMoving && !IsWifiDialogOpen;
-    public bool IsStartupUpdateBannerVisible => _checkingStartupUpdate && CanShowUpdateBanner;
-    public bool HasUpdateNotification => !_checkingStartupUpdate && _availableUpdate is not null && !_updateDismissed && CanShowUpdateBanner;
+    public bool IsStartupUpdateBannerVisible => (_checkingStartupUpdate || (_autoUpdating && IsPreparingUpdate)) && CanShowUpdateBanner;
+    public string StartupUpdateBannerText => _autoUpdating && IsPreparingUpdate ? UpdateStatus : "Checking for updates…";
+    public bool HasUpdateNotification => !_checkingStartupUpdate && !(_autoUpdating && IsPreparingUpdate) && _availableUpdate is not null && !_updateDismissed && CanShowUpdateBanner;
+    private bool _autoUpdating;
     public bool IsUpdateBusy => IsCheckingUpdate || IsPreparingUpdate;
     public bool CanInstallUpdate => Mode == ApplicationMode.Developer && IsUpdatesOpen && !IsUpdateBusy
         && !IsMoving && !_disposed && _availableUpdate is not null && _updates.CanInstall;
     public bool CanCheckUpdate => Mode == ApplicationMode.Developer && IsUpdatesOpen && !IsUpdateBusy && !_disposed;
-    public string UpdateInstallHint => _updates.CanInstall ? "The app will back up, close, update and restart. Your settings and PIN are preserved."
+    public string UpdateInstallHint => _updates.CanInstall ? "The app automatically checks and updates on startup. Your settings and PIN are preserved."
         : "Check updates here. Install updates from your Raspberry Pi desktop.";
     partial void OnIsUpdatesOpenChanged(bool value) { NotifyUserActions(); NotifyUpdateActions(); }
     partial void OnIsCheckingUpdateChanged(bool value) => NotifyUpdateActions();
     partial void OnIsPreparingUpdateChanged(bool value) { NotifyUserActions(); NotifyUpdateActions(); }
+    partial void OnUpdateStatusChanged(string value) => OnPropertyChanged(nameof(StartupUpdateBannerText));
     private void NotifyUpdateActions()
     {
         foreach (var property in new[] { nameof(CanInstallUpdate), nameof(CanCheckUpdate), nameof(IsUpdateBusy),
-                     nameof(IsStartupUpdateBannerVisible), nameof(HasUpdateNotification), nameof(UpdateNotification), nameof(LatestAppVersion), nameof(UpdateNotes), nameof(UpdateDownloadSize), nameof(LastUpdateOutcome), nameof(CanSelectScene) })
+                     nameof(IsStartupUpdateBannerVisible), nameof(StartupUpdateBannerText), nameof(HasUpdateNotification), nameof(UpdateNotification), nameof(LatestAppVersion), nameof(UpdateNotes), nameof(UpdateDownloadSize), nameof(LastUpdateOutcome), nameof(CanSelectScene) })
             OnPropertyChanged(property);
     }
     public Task CheckForUpdatesOnStartupAsync() => _startupUpdateTask ??=
@@ -79,6 +82,7 @@ public partial class MainViewModel
         var minimumNoticeTime = automatic ? Task.Delay(TimeSpan.FromSeconds(1.2), token) : Task.CompletedTask;
         IsCheckingUpdate = true;
         UpdateStatus = "Checking GitHub Releases…";
+        AppRelease? foundRelease = null;
         try
         {
             // Yield so startup rendering and camera startup never wait for HTTP.
@@ -87,6 +91,7 @@ public partial class MainViewModel
             if (_disposed) return;
             _availableUpdate = release;
             _updateDismissed = false;
+            foundRelease = release;
             UpdateStatus = release is null ? "No newer published version is available." : "A new version is available.";
             if (release is not null) AddLog($"Update available: {release.Version}");
         }
@@ -103,20 +108,33 @@ public partial class MainViewModel
             _checkingStartupUpdate = false;
             IsCheckingUpdate = false;
         }
+
+        if (automatic && foundRelease is not null && _updates.CanInstall && !_disposed && !IsMoving && !IsUpdateBusy)
+        {
+            await PrepareAndStartUpdateAsync(foundRelease, automatic: true);
+        }
     }
     [RelayCommand] private async Task InstallUpdateAsync()
     {
         if (!CanInstallUpdate) return;
+        await PrepareAndStartUpdateAsync(_availableUpdate!, automatic: false);
+    }
+    private async Task PrepareAndStartUpdateAsync(AppRelease release, bool automatic)
+    {
+        if (_disposed || IsPreparingUpdate || IsMoving) return;
+        _autoUpdating = automatic;
         IsPreparingUpdate = true;
+        UpdateStatus = automatic ? $"Updating to {release.Version}…" : "Preparing update…";
         _updateCancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         try
         {
-            await _updates.PrepareInstallAsync(_availableUpdate!, new Progress<string>(message =>
+            await _updates.PrepareInstallAsync(release, new Progress<string>(message =>
             {
                 if (!_disposed) UpdateStatus = message;
             }), _updateCancellation.Token);
             _updateCancellation.Token.ThrowIfCancellationRequested();
-            if (_disposed || !IsUpdatesOpen || Mode != ApplicationMode.Developer) throw new OperationCanceledException();
+            if (_disposed || IsMoving) throw new OperationCanceledException();
+            if (!automatic && (!IsUpdatesOpen || Mode != ApplicationMode.Developer)) throw new OperationCanceledException();
             _updateHandoff = true;
             UpdateStatus = "Update ready. Closing the app to install…";
             UpdateInstallReady?.Invoke();
@@ -126,7 +144,9 @@ public partial class MainViewModel
         finally
         {
             if (!_updateHandoff) await _updates.CancelPreparedInstallAsync();
-            _updateCancellation.Dispose(); _updateCancellation = null; IsPreparingUpdate = false;
+            _updateCancellation.Dispose(); _updateCancellation = null;
+            _autoUpdating = false;
+            IsPreparingUpdate = false;
         }
     }
 }

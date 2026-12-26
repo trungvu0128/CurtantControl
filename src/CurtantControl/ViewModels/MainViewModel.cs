@@ -655,7 +655,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             catch (Exception error) { ReportShutdown($"Relay release error: {error.Message}"); }
         }
         ReportShutdown("Hardware released; waiting for camera cleanup (maximum 3 seconds).");
-        var backgroundTasks = new[] { _backgroundPreviewTask, _discoveryTask, _startupUpdateTask, CheckUpdatesCommand.ExecutionTask,
+        var backgroundTasks = new[] { _backgroundPreviewTask, _discoveryTask, _updateHandoff ? null : _startupUpdateTask, CheckUpdatesCommand.ExecutionTask,
                 _wifiTask, RefreshWifiCommand.ExecutionTask, ConnectWifiCommand.ExecutionTask, DisconnectWifiCommand.ExecutionTask,
                 _updateHandoff ? null : InstallUpdateCommand.ExecutionTask, RefreshCamerasCommand.ExecutionTask,
                 ReconnectCameraCommand.ExecutionTask, _cameraSwitchTask, _cameraTask }
