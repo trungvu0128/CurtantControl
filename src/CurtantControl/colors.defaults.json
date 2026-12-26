@@ -107,6 +107,12 @@
       "Name": "Hip-hop",
       "Color": "#655282",
       "PreviewImage": "Backgrounds/hip-hop.png"
+    },
+    {
+      "Key": "leopard",
+      "Name": "Leopard",
+      "Color": "#C48A3A",
+      "PreviewImage": "Backgrounds/leopard.png"
     }
   ],
   "Slots": [
