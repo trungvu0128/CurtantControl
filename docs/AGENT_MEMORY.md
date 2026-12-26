@@ -1504,6 +1504,8 @@ Debug/Release and an 800x480 render passed.
 
 2026-12-26 Published `v0.12.21` (`444fd48`, 34 assets: full Buster ARM32 bundle + 16 small update ZIPs from `0.12.2` and `0.12.6`–`0.12.20`) via GitHub Actions run `51941777811`: startup update check (`MainViewModel.Updates.cs`) now automatically downloads, verifies, prepares, and hands off available updates to the updater worker when `CanInstall` is true and the app is idle (no manual click needed). `MainWindow.axaml` binds the startup banner to `StartupUpdateBannerText` for live progress. If preparation fails or `CanInstall` is false, the current app stays usable with a retry notification. Updated `UpdateChecks.cs` to cover auto-update success, failure recovery, and `CanInstall=false` fallback. No physical Pi run yet.
 
-2026-12-26 Bumped to `0.12.22`: replaced `Backgrounds/red.png`, `Backgrounds/blue.png` (newest full-frame upload), `Backgrounds/pink.png`, and `Backgrounds/black.png` with user-supplied curtain photos, and added `Leopard` (`leopard`, `#C48A3A`, `Backgrounds/leopard.png`) to both `colors.defaults.json` and `colors.json`. Requires a full Buster ARM32 bundle release (assets/defaults changed outside small-patch set).
+2026-12-26 Published `v0.12.22` (`19767c8`, full Buster ARM32 bundle + `.sha256`) via GitHub Actions run `51945169900`: replaced `Backgrounds/red.png`, `Backgrounds/blue.png`, `Backgrounds/pink.png`, and `Backgrounds/black.png`, and added `Leopard` (`leopard`, `#C48A3A`, `Backgrounds/leopard.png`) to both `colors.defaults.json` and `colors.json`. Added `small_from=none` support to `.github/workflows/release-pi-buster.yml`. No physical Pi run yet.
+
+2026-12-26 Bumped to `0.12.23`: lifted shadows (gamma 0.52, contrast 1.15) on `Backgrounds/black.png` (mean RGB `[9.7, 9.1, 11.5]` -> `[43.5, 40.5, 48.5]`) so black velvet folds remain clearly visible on the Pi touchscreen. Full Buster ARM32 bundle required because `black.png` changed.
 
 
