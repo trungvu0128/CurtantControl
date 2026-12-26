@@ -10,6 +10,13 @@ public sealed record CameraNameColor(string Name, string Color, string? PreviewI
 
 public static class CameraPositionNameCatalog
 {
+    public static readonly CameraNameColor[] BuiltInOptions =
+    [
+        new("PS Pass I", "gray"),
+        new("PS Pass II", "gray"),
+        new("PS Pass III", "gray")
+    ];
+
     public static CameraNameColor[] LoadOptions(string? path = null)
     {
         var optionsPath = path ?? Path.Combine(AppContext.BaseDirectory, "razr2-options.json");
@@ -18,7 +25,7 @@ public static class CameraPositionNameCatalog
             var names = Load();
             var legacyColorsPath = Path.Combine(AppContext.BaseDirectory, "razr2-colors.json");
             var colors = File.Exists(legacyColorsPath) ? LoadColorKeys(legacyColorsPath) : new Dictionary<string, string>();
-            return names.Select(n => new CameraNameColor(n, colors.TryGetValue(n, out var c) ? c : n)).ToArray();
+            return MergeBuiltInOptions(names.Select(n => new CameraNameColor(n, colors.TryGetValue(n, out var c) ? c : n)));
         }
         var values = JsonSerializer.Deserialize<CameraNameColor[]>(File.ReadAllText(optionsPath),
             new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
@@ -34,7 +41,20 @@ public static class CameraPositionNameCatalog
         }).ToArray();
         if (normalized.Select(v => v.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != normalized.Length)
             throw new InvalidDataException("Razr II option names must be unique.");
-        return normalized;
+        return MergeBuiltInOptions(normalized);
+    }
+
+    private static CameraNameColor[] MergeBuiltInOptions(IEnumerable<CameraNameColor> options)
+    {
+        var merged = options.ToList();
+        var existing = new HashSet<string>(merged.Select(v => v.Name), StringComparer.OrdinalIgnoreCase);
+        foreach (var builtIn in BuiltInOptions)
+        {
+            if (merged.Count >= 100) break;
+            if (existing.Add(builtIn.Name))
+                merged.Add(builtIn);
+        }
+        return merged.ToArray();
     }
 
     public static Dictionary<string, string> LoadColorKeys(string? path = null)

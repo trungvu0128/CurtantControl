@@ -1591,7 +1591,21 @@ await Check("combined camera options JSON keeps name and color together", async 
         var loaded = CameraPositionNameCatalog.LoadOptions(path);
         Assert(loaded[0] == new CameraNameColor("Room A", "#123456", "Backgrounds/pink.png")
             && loaded[1] == new CameraNameColor("Room B", "pink"), "Combined values or optional art mapping lost.");
+        Assert(loaded.Select(v => v.Name).SequenceEqual(new[] { "Room A", "Room B", "PS Pass I", "PS Pass II", "PS Pass III" }),
+            "Built-in PS Pass options were not appended when missing.");
         Assert(File.ReadAllText(path) == json, "Options JSON rewritten.");
+        var customJson = System.Text.Json.JsonSerializer.Serialize(new[]
+        {
+            new CameraNameColor("ps pass i", "blue", "Backgrounds/blue.png"),
+            new CameraNameColor("Room B", "pink")
+        });
+        File.WriteAllText(path, customJson);
+        var merged = CameraPositionNameCatalog.LoadOptions(path);
+        Assert(merged.Length == 4
+            && merged[0] == new CameraNameColor("ps pass i", "blue", "Backgrounds/blue.png")
+            && merged[2].Name == "PS Pass II"
+            && merged[3].Name == "PS Pass III", "Custom PS Pass entry was duplicated or overwritten.");
+        Assert(File.ReadAllText(path) == customJson, "Custom options JSON rewritten.");
         File.WriteAllText(path, System.Text.Json.JsonSerializer.Serialize(new[]{new CameraNameColor("A","pink"),new CameraNameColor("a","green")}));
         await Throws<InvalidDataException>(() => { CameraPositionNameCatalog.LoadOptions(path); return Task.CompletedTask; });
     }
