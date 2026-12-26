@@ -29,11 +29,11 @@ public partial class App : Application
                     commandStateStore: new CurtainCommandStateStore(settings.SimulateRelays),
                     razrStore: new RazrConfigurationStore(),
                     razr3Store: new Razr3ConfigurationStore(),
-                    cameraButtonSelectionStore: new CameraButtonSelectionStore(), switchPinStore: new SwitchPinStore(), updateService: new GitHubAppUpdates());
+                    cameraButtonSelectionStore: new CameraButtonSelectionStore(), switchPinStore: new SwitchPinStore(), updateService: new GitHubAppUpdates(), wifiService: new LinuxWifiService());
             }
             catch (Exception error)
             {
-                viewModel = new MainViewModel(new PhotoboothSettings { CurtainOrderFrontToBack = [4, 3, 2, 1] }, switchPinStore: new SwitchPinStore(), updateService: new GitHubAppUpdates()) { Status = $"Configuration error · using simulation: {error.Message}" };
+                viewModel = new MainViewModel(new PhotoboothSettings { CurtainOrderFrontToBack = [4, 3, 2, 1] }, switchPinStore: new SwitchPinStore(), updateService: new GitHubAppUpdates(), wifiService: new LinuxWifiService()) { Status = $"Configuration error · using simulation: {error.Message}" };
             }
             viewModel.EnterUserModeCommand.Execute(null);
             desktop.MainWindow = new MainWindow

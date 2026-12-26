@@ -1,0 +1,137 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CurtantControl.ViewModels"
+             x:Class="CurtantControl.Views.OnScreenKeyboardView"
+             x:DataType="vm:OnScreenKeyboardViewModel">
+    <UserControl.Styles>
+        <Style Selector="Button.kbKey">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="MinHeight" Value="48" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="4,0" />
+            <Setter Property="Background" Value="#2D303D" />
+            <Setter Property="Foreground" Value="#F5F3F6" />
+            <Setter Property="BorderBrush" Value="#454858" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Button.kbKey:pointerover">
+            <Setter Property="Background" Value="#3B3F50" />
+        </Style>
+        <Style Selector="Button.kbKey:pressed">
+            <Setter Property="Background" Value="#4D5266" />
+        </Style>
+        <Style Selector="Button.kbFunc">
+            <Setter Property="Background" Value="#242733" />
+            <Setter Property="FontSize" Value="16" />
+        </Style>
+        <Style Selector="Button.kbFunc.active">
+            <Setter Property="Background" Value="#4E6B94" />
+            <Setter Property="BorderBrush" Value="#8AB4F0" />
+        </Style>
+        <Style Selector="Button.kbAccent">
+            <Setter Property="Background" Value="#F2AA7E" />
+            <Setter Property="Foreground" Value="#19191F" />
+            <Setter Property="BorderBrush" Value="#FFD3B7" />
+            <Setter Property="FontSize" Value="17" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border Background="#CC000000" Padding="12" VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
+        <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+            <Border Width="960" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="20" Padding="16">
+                <StackPanel Spacing="10">
+                    <!-- Preview bar -->
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="10">
+                        <TextBlock Text="{Binding TargetLabel}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center" />
+                        <Border Grid.Column="1" Background="{DynamicResource PageBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="10" Padding="14,10" MinHeight="48">
+                            <TextBlock Text="{Binding DisplayText}" FontSize="22" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </Border>
+                        <Button Grid.Column="2" Classes="kbKey kbFunc" Width="80" Content="{Binding RevealLabel}" IsVisible="{Binding IsPassword}" Command="{Binding ToggleRevealCommand}" />
+                        <Button Grid.Column="3" Classes="kbKey kbFunc" Width="80" Content="Clear" Command="{Binding ClearCommand}" />
+                        <Button Grid.Column="4" Classes="kbKey kbFunc" Width="80" Content="Hide" Command="{Binding CloseCommand}" />
+                    </Grid>
+
+                    <!-- Row 1: Digits or Symbol row 1 -->
+                    <ItemsControl ItemsSource="{Binding Row1}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="1" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Button Classes="kbKey" Content="{Binding}" Margin="3,0"
+                                        Command="{Binding $parent[UserControl].((vm:OnScreenKeyboardViewModel)DataContext).TypeKeyCommand}"
+                                        CommandParameter="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Row 2: QWERTY top or Symbol row 2 -->
+                    <ItemsControl ItemsSource="{Binding Row2}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="1" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Button Classes="kbKey" Content="{Binding}" Margin="3,0"
+                                        Command="{Binding $parent[UserControl].((vm:OnScreenKeyboardViewModel)DataContext).TypeKeyCommand}"
+                                        CommandParameter="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Row 3: ASDF home or Symbol row 3 -->
+                    <ItemsControl ItemsSource="{Binding Row3}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="1" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Button Classes="kbKey" Content="{Binding}" Margin="3,0"
+                                        Command="{Binding $parent[UserControl].((vm:OnScreenKeyboardViewModel)DataContext).TypeKeyCommand}"
+                                        CommandParameter="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Row 4: Shift + ZXCV + Backspace (alpha mode) -->
+                    <Grid IsVisible="{Binding ShowAlphaRow}" ColumnDefinitions="1.5*,7*,1.5*" ColumnSpacing="6">
+                        <Button Classes="kbKey kbFunc" Classes.active="{Binding UseUpperCase}" Content="{Binding ShiftLabel}" Command="{Binding ToggleShiftCommand}" />
+                        <ItemsControl Grid.Column="1" ItemsSource="{Binding Row4}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Rows="1" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Button Classes="kbKey" Content="{Binding}" Margin="3,0"
+                                            Command="{Binding $parent[UserControl].((vm:OnScreenKeyboardViewModel)DataContext).TypeKeyCommand}"
+                                            CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Grid.Column="2" Classes="kbKey kbFunc" Content="⌫" Command="{Binding BackspaceCommand}" AutomationProperties.Name="Backspace" />
+                    </Grid>
+
+                    <!-- Row 5: Bottom action bar -->
+                    <Grid ColumnDefinitions="1.4*,5*,1.4*,1.6*" ColumnSpacing="8">
+                        <Button Classes="kbKey kbFunc" Content="{Binding SymbolsToggleLabel}" Command="{Binding ToggleSymbolsCommand}" />
+                        <Button Grid.Column="1" Classes="kbKey" Content="Space" Command="{Binding SpaceCommand}" />
+                        <Button Grid.Column="2" Classes="kbKey kbFunc" Content="⌫" IsVisible="{Binding IsSymbols}" Command="{Binding BackspaceCommand}" AutomationProperties.Name="Backspace" />
+                        <Button Grid.Column="2" Classes="kbKey kbFunc" Content="-" IsVisible="{Binding ShowAlphaRow}" Command="{Binding TypeKeyCommand}" CommandParameter="-" />
+                        <Button Grid.Column="3" Classes="kbKey kbAccent" Content="{Binding SubmitLabel}" Command="{Binding SubmitCommand}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Viewbox>
+    </Border>
+</UserControl>

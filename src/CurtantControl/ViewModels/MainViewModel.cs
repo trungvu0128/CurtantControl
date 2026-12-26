@@ -75,10 +75,12 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         IRazrConfigurationStore? razrStore = null, Func<RazrConfiguration, IRazrHardware>? razrHardwareFactory = null,
         ICameraButtonSelectionStore? cameraButtonSelectionStore = null, ISwitchPinStore? switchPinStore = null,
         IAppUpdateService? updateService = null, IRazr3ConfigurationStore? razr3Store = null,
-        Func<RazrConfiguration, IRazrHardware>? razr3MotorFactory = null)
+        Func<RazrConfiguration, IRazrHardware>? razr3MotorFactory = null,
+        IWifiService? wifiService = null)
     {
         _settings = settings;
         _updates = updateService ?? new NoAppUpdates();
+        _wifi = wifiService ?? new NoWifiService();
         _switchPinStore = switchPinStore ?? new SwitchPinStore(inMemory: true);
         _commandStateStore = commandStateStore;
         _paletteStore = paletteStore ?? new CurtainPaletteStore();
@@ -626,7 +628,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         ReportShutdown("Shutdown requested; cancelling background work.");
         ClearBackgroundPreview();
         _backgroundPreviewTimer.Dispose();
-        foreach (var cancellation in new[] { _lifetime, _movement, _cameraCancellation })
+        foreach (var cancellation in new[] { _lifetime, _movement, _cameraCancellation, _wifiCancellation })
         {
             try { cancellation?.Cancel(); }
             catch (Exception error) { ReportShutdown($"Cancellation cleanup: {error.Message}"); }
@@ -654,6 +656,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         }
         ReportShutdown("Hardware released; waiting for camera cleanup (maximum 3 seconds).");
         var backgroundTasks = new[] { _backgroundPreviewTask, _discoveryTask, _startupUpdateTask, CheckUpdatesCommand.ExecutionTask,
+                _wifiTask, RefreshWifiCommand.ExecutionTask, ConnectWifiCommand.ExecutionTask, DisconnectWifiCommand.ExecutionTask,
                 _updateHandoff ? null : InstallUpdateCommand.ExecutionTask, RefreshCamerasCommand.ExecutionTask,
                 ReconnectCameraCommand.ExecutionTask, _cameraSwitchTask, _cameraTask }
             .Where(task => task is not null).Cast<Task>().Distinct();

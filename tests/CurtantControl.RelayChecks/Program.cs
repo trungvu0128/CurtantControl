@@ -13,6 +13,8 @@ if (args is ["--render-razr3-small", var razr3SmallPath]) { UiPreview.Render(raz
 if (args is ["--render-razr3-landscape-focus", var landscapeFocusPath]) { UiPreview.Render(landscapeFocusPath, mode: "user", razr3: "landscape-focus"); return; }
 if (args is ["--render-razr3-settings", var razr3SettingsPath]) { UiPreview.Render(razr3SettingsPath, width: 800, height: 480, razr3: "settings"); return; }
 if (args is ["--render-updates", var updatesPath]) { UiPreview.Render(updatesPath, showUpdates: true); return; }
+if (args is ["--render-wifi", var wifiPath]) { UiPreview.RenderWifi(wifiPath, showKeyboard: false); return; }
+if (args is ["--render-wifi-keyboard", var wifiKbPath]) { UiPreview.RenderWifi(wifiKbPath, showKeyboard: true); return; }
 if (args is ["--render-updates-small", var smallUpdatesPath]) { UiPreview.Render(smallUpdatesPath, showUpdates: true, width: 800, height: 480); return; }
 if (args is ["--render-startup-update", var startupUpdatePath]) { UiPreview.Render(startupUpdatePath, mode: "user", width: 800, height: 480, showStartupUpdate: true); return; }
 if (args is ["--render-pin", var pinPath]) { UiPreview.Render(pinPath, mode: "user", pinDialog: true); return; }
@@ -2094,6 +2096,7 @@ await Check("shutdown releases relays despite stuck camera discovery and cancell
 });
 await UpdateChecks.Run(Check, Assert);
 await Razr3Checks.Run(Check, Assert);
+WifiChecks.Run();
 Console.WriteLine($"Passed {checks} relay/background/UI/camera checks.");
 
 void TypePin(MainViewModel vm, string pin)

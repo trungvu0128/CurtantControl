@@ -49,7 +49,7 @@ public partial class MainViewModel
     public bool IsRazrI => _razr.Model == RazrModel.RazrI;
     public bool IsRazrII => _razr.Model == RazrModel.RazrII;
     public string RazrTitle => IsRazrII ? "CAMERA RAZR II" : IsRazr3 ? "CAMERA RAZR 3" : "CAMERA RAZR I";
-    public bool CanSelectScene => !_disposed && !IsMoving && !IsSettingsOpen && !IsPinDialogOpen && !IsUpdatesOpen && !IsPreparingUpdate && (!IsRazrI || _backgrounds is not null);
+    public bool CanSelectScene => !_disposed && !IsMoving && !IsSettingsOpen && !IsPinDialogOpen && !IsUpdatesOpen && !IsPreparingUpdate && !IsWifiDialogOpen && (!IsRazrI || _backgrounds is not null);
     public bool IsCurtainSettingsVisible => IsSettingsOpen && !IsRazrSettingsOpen && !IsRazr3SettingsOpen && !IsModelSelectionOpen;
     public bool IsRazrIScreenVisible => IsPhotoboothScreenVisible && IsRazrI;
     public bool IsRazrIIScreenVisible => IsPhotoboothScreenVisible && IsRazrII;

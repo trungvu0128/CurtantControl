@@ -29,7 +29,7 @@ public partial class MainViewModel
         : $"Full update · {release.Size / 1048576d:0.0} MB";
     public string LastUpdateOutcome => _updates.LastInstallMessage ?? "";
     public string UpdateNotification => $"Update {LatestAppVersion} available";
-    private bool CanShowUpdateBanner => !IsUpdatesOpen && !IsSettingsOpen && !IsPinDialogOpen && !IsMoving;
+    private bool CanShowUpdateBanner => !IsUpdatesOpen && !IsSettingsOpen && !IsPinDialogOpen && !IsMoving && !IsWifiDialogOpen;
     public bool IsStartupUpdateBannerVisible => _checkingStartupUpdate && CanShowUpdateBanner;
     public bool HasUpdateNotification => !_checkingStartupUpdate && _availableUpdate is not null && !_updateDismissed && CanShowUpdateBanner;
     public bool IsUpdateBusy => IsCheckingUpdate || IsPreparingUpdate;

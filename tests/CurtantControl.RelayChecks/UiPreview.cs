@@ -44,6 +44,62 @@ internal static class UiPreview
         Console.WriteLine("Verified window closes after synchronous cleanup and stuck camera; repeated Stop never skips relay release.");
     }
 
+    public static void RenderWifi(string path, bool showKeyboard, int width = 800, int height = 480)
+    {
+        AppBuilder.Configure<CurtantControl.App>().UseSkia()
+            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+            .WithInterFont().SetupWithoutStarting();
+        var viewModel = new MainViewModel(new CurtantControl.Services.PhotoboothSettings { CurtainOrderFrontToBack = [4, 3, 2, 1] },
+            orderStore: new MemoryOrderStore(), cameraCatalog: new FakeCameraCatalog(),
+            cameraFactory: new FakeCameraRig().Create, paletteStore: new PreviewPaletteStore(),
+            wifiService: new PreviewWifiService());
+        viewModel.EnterDeveloperModeCommand.Execute(null);
+        viewModel.OpenWifiCommand.Execute(null);
+        var deadline = System.Diagnostics.Stopwatch.StartNew();
+        while (viewModel.IsWifiBusy && deadline.Elapsed < TimeSpan.FromSeconds(5))
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Thread.Sleep(5);
+        }
+        if (showKeyboard)
+        {
+            viewModel.SelectWifiNetworkCommand.Execute(viewModel.WifiNetworks[1]);
+            viewModel.Keyboard.TypeKeyCommand.Execute("p");
+            viewModel.Keyboard.TypeKeyCommand.Execute("a");
+            viewModel.Keyboard.TypeKeyCommand.Execute("s");
+            viewModel.Keyboard.TypeKeyCommand.Execute("s");
+        }
+        var window = new MainWindow { DataContext = viewModel, Width = width, Height = height, WindowState = WindowState.Normal };
+        window.Show();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        using var frame = window.CaptureRenderedFrame() ?? throw new InvalidOperationException("No rendered frame captured.");
+        var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+        frame.Save(path);
+        window.Close();
+        Console.WriteLine($"Rendered {path} ({width}x{height})");
+    }
+
+    private sealed class PreviewWifiService : CurtantControl.Services.IWifiService
+    {
+        public Task<CurtantControl.Services.WifiStatus> GetStatusAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(new CurtantControl.Services.WifiStatus(true, true, "Studio-5G", "192.168.1.42", "wpa_cli"));
+
+        public Task<IReadOnlyList<CurtantControl.Services.WifiNetwork>> ScanAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<CurtantControl.Services.WifiNetwork>>(new[]
+            {
+                new CurtantControl.Services.WifiNetwork("Studio-5G", 92, "WPA2", IsConnected: true, IsSaved: true),
+                new CurtantControl.Services.WifiNetwork("Photobooth-2.4G", 76, "WPA2", IsConnected: false, IsSaved: false),
+                new CurtantControl.Services.WifiNetwork("Guest-WiFi", 58, "Open", IsConnected: false, IsSaved: false),
+            });
+
+        public Task<CurtantControl.Services.WifiStatus> ConnectAsync(string ssid, string password, bool isHidden = false, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new CurtantControl.Services.WifiStatus(true, true, ssid, "192.168.1.42", "wpa_cli"));
+
+        public Task<CurtantControl.Services.WifiStatus> DisconnectAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(new CurtantControl.Services.WifiStatus(true, false, null, null, "wpa_cli"));
+    }
+
     public static void Render(string path, bool settingsScreen = false, int width = 1280, int height = 760, bool liveSample = false, bool hoverReconnect = false, string mode = "developer", bool hoverCurtain = false, bool verifyModeHold = false, bool nearestRelayOne = false, bool razrII = false, bool razrSetup = false, bool setupBottom = false, bool modelChooser = false, bool verifyRazrState = false, bool pinDialog = false, bool showUpdates = false, bool showStartupUpdate = false, string? razr3 = null, string? razrPreviewPhoto = null, bool verifyFixedTheme = false, (string Name, string Path)? roomArtworkCheck = null)
     {
         AppBuilder.Configure<CurtantControl.App>().UseSkia()

@@ -43,7 +43,7 @@ public partial class MainViewModel
     public bool IsDeveloperScreenVisible => Mode == ApplicationMode.Developer && !IsSettingsOpen;
     public bool IsUserScreenVisible => Mode == ApplicationMode.User && !IsSettingsOpen;
     public bool IsPhotoboothScreenVisible => IsDeveloperScreenVisible || IsUserScreenVisible;
-    public bool CanChangeMode => !IsMoving && !_disposed && !IsPinDialogOpen && !IsUpdatesOpen && !IsPreparingUpdate;
+    public bool CanChangeMode => !IsMoving && !_disposed && !IsPinDialogOpen && !IsUpdatesOpen && !IsPreparingUpdate && !IsWifiDialogOpen;
     public bool CanStart => (Mode is ApplicationMode.User or ApplicationMode.Developer) && CanSelectScene && _razr.Model switch
     {
         RazrModel.RazrII => _pendingCameraPosition is not null,

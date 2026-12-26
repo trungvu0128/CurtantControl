@@ -42,5 +42,7 @@
             </StackPanel>
         </Border>
         <views:UpdatesView IsVisible="{Binding IsUpdatesOpen}" />
+        <views:WifiView IsVisible="{Binding IsWifiDialogOpen}" />
+        <views:OnScreenKeyboardView DataContext="{Binding Keyboard}" IsVisible="{Binding IsOpen}" />
     </Grid>
 </Window>

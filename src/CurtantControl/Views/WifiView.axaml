@@ -1,0 +1,113 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CurtantControl.ViewModels"
+             xmlns:services="using:CurtantControl.Services"
+             x:Class="CurtantControl.Views.WifiView"
+             x:DataType="vm:MainViewModel">
+    <UserControl.Styles>
+        <Style Selector="Button.wifiNet">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Background" Value="#262834" />
+            <Setter Property="BorderBrush" Value="#3A3D4D" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="MinHeight" Value="54" />
+        </Style>
+        <Style Selector="Button.wifiNet.selected">
+            <Setter Property="Background" Value="#324056" />
+            <Setter Property="BorderBrush" Value="#F2AA7E" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+        <Style Selector="Button.wifiNet:pointerover">
+            <Setter Property="Background" Value="#303444" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border Background="#B8000000" Padding="20">
+        <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Border Width="760" MaxHeight="680" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="24" Padding="24">
+                <Grid RowDefinitions="Auto,Auto,*,Auto,Auto,Auto" RowSpacing="12">
+                    <!-- Header -->
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                        <StackPanel Spacing="2">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Text="Wi-Fi Settings" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" />
+                                <Border IsVisible="{Binding WifiBackendLabel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                        Background="#2C303E" CornerRadius="6" Padding="8,2" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding WifiBackendLabel}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" />
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Text="{Binding WifiConnectedSummary}" FontSize="14" Foreground="{DynamicResource SuccessBrush}" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="Disconnect" Command="{Binding DisconnectWifiCommand}" IsEnabled="{Binding CanDisconnectWifi}" Padding="14,10" CornerRadius="10" MinHeight="44" />
+                        <Button Grid.Column="2" Content="Refresh" Command="{Binding RefreshWifiCommand}" IsEnabled="{Binding CanWifiAction}" Padding="14,10" CornerRadius="10" MinHeight="44" />
+                    </Grid>
+
+                    <!-- Progress / status -->
+                    <StackPanel Grid.Row="1" Spacing="6">
+                        <ProgressBar IsVisible="{Binding IsWifiBusy}" IsIndeterminate="True" Height="4" />
+                        <TextBlock Text="{Binding WifiStatusMessage}" FontSize="14" Foreground="{DynamicResource SecondaryBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <!-- Discovered networks list -->
+                    <Border Grid.Row="2" Background="{DynamicResource PageBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="14" Padding="8" MinHeight="170" MaxHeight="240">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding WifiNetworks}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="services:WifiNetwork">
+                                        <Button Classes="wifiNet" Margin="0,0,0,6"
+                                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).SelectWifiNetworkCommand}"
+                                                CommandParameter="{Binding}">
+                                            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="12">
+                                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Ssid}" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                                                    <Border IsVisible="{Binding IsConnected}" Background="#244C3B" CornerRadius="6" Padding="8,2" VerticalAlignment="Center">
+                                                        <TextBlock Text="Connected" FontSize="11" FontWeight="Bold" Foreground="#5DD6A1" />
+                                                    </Border>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding Security}" FontSize="13" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="2" Text="{Binding SignalBars}" FontSize="13" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="3" Text="{Binding SignalLabel}" FontSize="13" Width="40" TextAlignment="Right" Foreground="{DynamicResource SecondaryBrush}" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+
+                    <!-- Selected / Hidden SSID + Password inputs with in-app keyboard buttons -->
+                    <StackPanel Grid.Row="3" Spacing="10">
+                        <Grid ColumnDefinitions="130,*,Auto" ColumnSpacing="10">
+                            <TextBlock Text="Network (SSID)" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource SecondaryBrush}" VerticalAlignment="Center" />
+                            <TextBox Grid.Column="1" Text="{Binding WifiSsid, Mode=TwoWay}" PlaceholderText="Select above or type SSID" MinHeight="44" FontSize="16" VerticalContentAlignment="Center" CornerRadius="10" />
+                            <Button Grid.Column="2" Content="⌨" FontSize="20" Width="52" Height="44" CornerRadius="10" Command="{Binding OpenWifiSsidKeyboardCommand}" IsEnabled="{Binding CanWifiAction}" AutomationProperties.Name="Open keyboard for Wi-Fi name" />
+                        </Grid>
+
+                        <Grid ColumnDefinitions="130,*,Auto,Auto" ColumnSpacing="10">
+                            <TextBlock Text="Password" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource SecondaryBrush}" VerticalAlignment="Center" />
+                            <TextBox Grid.Column="1" Text="{Binding WifiPassword, Mode=TwoWay}" PasswordChar="{Binding WifiPasswordMaskChar}" PlaceholderText="Leave blank for open network" MinHeight="44" FontSize="16" VerticalContentAlignment="Center" CornerRadius="10" />
+                            <Button Grid.Column="2" Content="{Binding WifiRevealLabel}" Width="66" Height="44" CornerRadius="10" Command="{Binding ToggleWifiPasswordVisibilityCommand}" />
+                            <Button Grid.Column="3" Content="⌨" FontSize="20" Width="52" Height="44" CornerRadius="10" Command="{Binding OpenWifiPasswordKeyboardCommand}" IsEnabled="{Binding CanWifiAction}" AutomationProperties.Name="Open keyboard for Wi-Fi password" />
+                        </Grid>
+
+                        <CheckBox IsChecked="{Binding IsWifiHidden, Mode=TwoWay}" Content="Hidden network" FontSize="14" Foreground="{DynamicResource SecondaryBrush}" />
+                    </StackPanel>
+
+                    <!-- Error message -->
+                    <TextBlock Grid.Row="4" Text="{Binding WifiError}" IsVisible="{Binding WifiError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                               FontSize="14" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" />
+
+                    <!-- Footer buttons -->
+                    <Grid Grid.Row="5" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <Button Content="Close" Command="{Binding CloseWifiCommand}" MinWidth="120" Padding="18,12" CornerRadius="12" MinHeight="48" />
+                        <Button Grid.Column="2" Content="Connect" Command="{Binding ConnectWifiCommand}" IsEnabled="{Binding CanConnectWifi}"
+                                Background="#F2AA7E" Foreground="#19191F" MinWidth="170" Padding="20,12" CornerRadius="12" MinHeight="48" />
+                    </Grid>
+                </Grid>
+            </Border>
+        </Viewbox>
+    </Border>
+</UserControl>
