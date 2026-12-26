@@ -1591,8 +1591,9 @@ await Check("combined camera options JSON keeps name and color together", async 
         var loaded = CameraPositionNameCatalog.LoadOptions(path);
         Assert(loaded[0] == new CameraNameColor("Room A", "#123456", "Backgrounds/pink.png")
             && loaded[1] == new CameraNameColor("Room B", "pink"), "Combined values or optional art mapping lost.");
-        Assert(loaded.Select(v => v.Name).SequenceEqual(new[] { "Room A", "Room B", "PS Pass I", "PS Pass II", "PS Pass III" }),
-            "Built-in PS Pass options were not appended when missing.");
+        Assert(loaded.Select(v => v.Name).SequenceEqual(new[] { "Room A", "Room B", "PS Pass I", "PS Pass II", "PS Pass III" })
+            && loaded.Skip(2).All(v => v.PreviewImage == CameraPositionNameCatalog.MillerArtworkUri),
+            "Built-in PS Pass options were not appended with Miller artwork when missing.");
         Assert(File.ReadAllText(path) == json, "Options JSON rewritten.");
         var customJson = System.Text.Json.JsonSerializer.Serialize(new[]
         {
@@ -1603,8 +1604,9 @@ await Check("combined camera options JSON keeps name and color together", async 
         var merged = CameraPositionNameCatalog.LoadOptions(path);
         Assert(merged.Length == 4
             && merged[0] == new CameraNameColor("ps pass i", "blue", "Backgrounds/blue.png")
-            && merged[2].Name == "PS Pass II"
-            && merged[3].Name == "PS Pass III", "Custom PS Pass entry was duplicated or overwritten.");
+            && merged[2] == new CameraNameColor("PS Pass II", "gray", CameraPositionNameCatalog.MillerArtworkUri)
+            && merged[3] == new CameraNameColor("PS Pass III", "gray", CameraPositionNameCatalog.MillerArtworkUri),
+            "Custom PS Pass entry was duplicated or overwritten.");
         Assert(File.ReadAllText(path) == customJson, "Custom options JSON rewritten.");
         File.WriteAllText(path, System.Text.Json.JsonSerializer.Serialize(new[]{new CameraNameColor("A","pink"),new CameraNameColor("a","green")}));
         await Throws<InvalidDataException>(() => { CameraPositionNameCatalog.LoadOptions(path); return Task.CompletedTask; });
@@ -1623,6 +1625,12 @@ await Check("RAZR II built-in artwork follows the configured name across slots",
     vm.CameraPosition2Choice = vm.CameraPositionChoices.Single(choice => choice.Name == "Black Hole");
     vm.SaveRazrSettingsCommand.Execute(null);
     Assert(vm.CameraPositions.Select(c => c.PreviewImage).SequenceEqual(original.Reverse()), "Artwork did not follow the saved names.");
+    vm.OpenCameraSettingsCommand.Execute(null);
+    vm.CameraPosition1Choice = vm.CameraPositionChoices.Single(choice => choice.Name == "PS Pass I");
+    vm.CameraPosition2Choice = vm.CameraPositionChoices.Single(choice => choice.Name == "PS Pass III");
+    vm.SaveRazrSettingsCommand.Execute(null);
+    Assert(vm.CameraPositions.All(c => c.PreviewImage == CameraPositionNameCatalog.MillerArtworkUri),
+        "PS Pass options did not use Miller artwork.");
 });
 await Check("Razr II selected state matches Razr I repeat and browse-back behavior", async () =>
 {

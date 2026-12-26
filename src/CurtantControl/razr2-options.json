@@ -68,14 +68,17 @@
   },
   {
     "Name": "PS Pass I",
-    "Color": "gray"
+    "Color": "gray",
+    "PreviewImage": "avares://CurtantControl/Assets/RazrII/miller.jpg"
   },
   {
     "Name": "PS Pass II",
-    "Color": "gray"
+    "Color": "gray",
+    "PreviewImage": "avares://CurtantControl/Assets/RazrII/miller.jpg"
   },
   {
     "Name": "PS Pass III",
-    "Color": "gray"
+    "Color": "gray",
+    "PreviewImage": "avares://CurtantControl/Assets/RazrII/miller.jpg"
   }
 ]

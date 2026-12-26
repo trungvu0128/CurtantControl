@@ -204,8 +204,11 @@ public partial class MainViewModel
         if (name.Equals("Black Hole", StringComparison.OrdinalIgnoreCase)
             || name.Equals("Elevator", StringComparison.OrdinalIgnoreCase))
             return "avares://CurtantControl/Assets/RazrII/black-hole.jpg";
-        if (name.Equals("Miller", StringComparison.OrdinalIgnoreCase))
-            return "avares://CurtantControl/Assets/RazrII/miller.jpg";
+        if (name.Equals("Miller", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("PS Pass I", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("PS Pass II", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("PS Pass III", StringComparison.OrdinalIgnoreCase))
+            return CameraPositionNameCatalog.MillerArtworkUri;
         return _palette.Colors.FirstOrDefault(preset => preset.Name.Equals(name, StringComparison.OrdinalIgnoreCase))?.PreviewImage;
     }
 
