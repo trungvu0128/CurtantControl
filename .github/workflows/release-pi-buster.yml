@@ -96,7 +96,7 @@ jobs:
 
           FIRST_BASE=$(echo "${{ inputs.small_from }}" | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$' | head -n 1 || true)
           COMPAT_ARG=()
-          if [[ -n "$FIRST_BASE" ]]; then
+          if [[ -n "$FIRST_BASE" && "$FIRST_BASE" != "none" ]]; then
             gh release download "v$FIRST_BASE" \
               --repo "${{ github.repository }}" \
               -p "CurtantControl-Final-v${FIRST_BASE}-pi-buster-arm.tar.gz" \
@@ -112,6 +112,7 @@ jobs:
             "${COMPAT_ARG[@]}"
 
       - name: Build and verify small update ZIPs
+        if: inputs.small_from != '' && inputs.small_from != 'none'
         run: |
           set -euo pipefail
           REPO="${{ github.workspace }}"
