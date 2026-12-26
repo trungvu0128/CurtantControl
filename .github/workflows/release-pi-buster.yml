@@ -1,0 +1,191 @@
+name: Release Pi Buster ARM32
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (MAJOR.MINOR.PATCH, e.g. 0.12.18)'
+        required: true
+        type: string
+      runtime_version:
+        description: 'Pinned Microsoft.NETCore.App version for small-update compatibility'
+        required: false
+        default: '8.0.33'
+        type: string
+      small_from:
+        description: 'Comma-separated baseline versions to build small update ZIPs from'
+        required: false
+        default: '0.12.17,0.12.16,0.12.15,0.12.14,0.12.13,0.12.12,0.12.11,0.12.10,0.12.9,0.12.8,0.12.7,0.12.6,0.12.2'
+        type: string
+      notes:
+        description: 'Optional release summary prepended to release notes'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      DOTNET_NOLOGO: '1'
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+
+      - name: Validate version and release does not exist
+        run: |
+          set -euo pipefail
+          VERSION="${{ inputs.version }}"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid version: $VERSION" >&2
+            exit 1
+          fi
+          CSPROJ_VER=$(python3 -c "import xml.etree.ElementTree as ET; print(ET.parse('src/CurtantControl/CurtantControl.csproj').findtext('.//Version'))")
+          if [[ "$CSPROJ_VER" != "$VERSION" ]]; then
+            echo "CurtantControl.csproj version ($CSPROJ_VER) does not match input ($VERSION)." >&2
+            exit 1
+          fi
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "Release v$VERSION already exists." >&2
+            exit 1
+          fi
+
+      - name: Build Debug/Release and run checks
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          REPO="${{ github.workspace }}"
+          VERSION="${{ inputs.version }}"
+          BUILD_ROOT="$REPO/artifacts/release-build-${VERSION}-buster-arm"
+          dotnet --list-sdks
+          dotnet build "$REPO/CurtantControl.slnx" -c Debug --artifacts-path "$BUILD_ROOT" -p:Version="${VERSION}-buster" -p:LegacyBuster=true
+          dotnet build "$REPO/CurtantControl.slnx" -c Release --artifacts-path "$BUILD_ROOT" -p:Version="${VERSION}-buster" -p:LegacyBuster=true
+          dotnet "$BUILD_ROOT/bin/CurtantControl.RelayChecks/release/CurtantControl.RelayChecks.dll"
+          python3 -m unittest discover -s "$REPO/tests" -p "test_*.py"
+
+      - name: Publish Buster ARM32 and assemble bundle
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          REPO="${{ github.workspace }}"
+          VERSION="${{ inputs.version }}"
+          RUNTIME_VER="${{ inputs.runtime_version }}"
+          BUILD_ROOT="$REPO/artifacts/release-build-${VERSION}-buster-arm"
+          PUBLISH_DIR="$REPO/artifacts/releases/CurtantControl-v${VERSION}-buster-linux-arm"
+          BUNDLES="$REPO/artifacts/bundles"
+          mkdir -p "$BUNDLES"
+
+          dotnet publish "$REPO/src/CurtantControl/CurtantControl.csproj" \
+            -p:PublishProfile=RaspberryPi32 \
+            --artifacts-path "$BUILD_ROOT" \
+            -p:Version="${VERSION}-buster" \
+            -p:LegacyBuster=true \
+            -p:RuntimeFrameworkVersion="$RUNTIME_VER" \
+            -o "$PUBLISH_DIR"
+
+          FIRST_BASE=$(echo "${{ inputs.small_from }}" | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$' | head -n 1 || true)
+          COMPAT_ARG=()
+          if [[ -n "$FIRST_BASE" ]]; then
+            gh release download "v$FIRST_BASE" \
+              --repo "${{ github.repository }}" \
+              -p "CurtantControl-Final-v${FIRST_BASE}-pi-buster-arm.tar.gz" \
+              -p "CurtantControl-Final-v${FIRST_BASE}-pi-buster-arm.tar.gz.sha256" \
+              -D "$BUNDLES" --clobber
+            (cd "$BUNDLES" && sha256sum -c "CurtantControl-Final-v${FIRST_BASE}-pi-buster-arm.tar.gz.sha256" && tar -xzf "CurtantControl-Final-v${FIRST_BASE}-pi-buster-arm.tar.gz")
+            COMPAT_ARG=(--compat-baseline "$BUNDLES/CurtantControl-Final-v${FIRST_BASE}-pi-buster-arm")
+          fi
+
+          python3 "$REPO/scripts/build-pi-final-bundle.py" \
+            --version "$VERSION" \
+            --publish-dir "$PUBLISH_DIR" \
+            "${COMPAT_ARG[@]}"
+
+      - name: Build and verify small update ZIPs
+        run: |
+          set -euo pipefail
+          REPO="${{ github.workspace }}"
+          VERSION="${{ inputs.version }}"
+          BUNDLES="$REPO/artifacts/bundles"
+          UPDATES="$REPO/artifacts/updates"
+          mkdir -p "$BUNDLES" "$UPDATES"
+
+          IFS=',' read -ra BASES <<< "${{ inputs.small_from }}"
+          for RAW_BASE in "${BASES[@]}"; do
+            BASE=$(echo "$RAW_BASE" | xargs)
+            [[ -z "$BASE" ]] && continue
+            BASE_DIR="$BUNDLES/CurtantControl-Final-v${BASE}-pi-buster-arm"
+            BASE_TAR="${BASE_DIR}.tar.gz"
+            if [[ ! -d "$BASE_DIR" ]]; then
+              gh release download "v$BASE" \
+                --repo "${{ github.repository }}" \
+                -p "CurtantControl-Final-v${BASE}-pi-buster-arm.tar.gz" \
+                -p "CurtantControl-Final-v${BASE}-pi-buster-arm.tar.gz.sha256" \
+                -D "$BUNDLES" --clobber
+              (cd "$BUNDLES" && sha256sum -c "CurtantControl-Final-v${BASE}-pi-buster-arm.tar.gz.sha256" && tar -xzf "CurtantControl-Final-v${BASE}-pi-buster-arm.tar.gz")
+            fi
+            python3 "$REPO/scripts/build-small-update.py" "$BASE" "$VERSION"
+            ZIP="$UPDATES/CurtantControl-Update-v${BASE}-to-v${VERSION}-pi-buster-arm.zip"
+            (cd "$UPDATES" && sha256sum -c "$(basename "$ZIP").sha256")
+            python3 "$REPO/scripts/build-pi-final-bundle.py" \
+              --version "$VERSION" \
+              --publish-dir "$REPO/artifacts/releases/CurtantControl-v${VERSION}-buster-linux-arm" \
+              --verify-small "$BASE_DIR" "$ZIP"
+            rm -rf "$BASE_DIR" "$BASE_TAR" "${BASE_TAR}.sha256"
+          done
+          ls -lh "$UPDATES"
+
+      - name: Create and publish GitHub Release
+        env:
+          INPUT_NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          VERSION="${{ inputs.version }}"
+          COMMIT="${{ github.sha }}"
+          ARCHIVE="artifacts/bundles/CurtantControl-Final-v${VERSION}-pi-buster-arm.tar.gz"
+          CHECKSUM="${ARCHIVE}.sha256"
+
+          NOTES_FILE=$(mktemp)
+          {
+            if [[ -n "$INPUT_NOTES" ]]; then
+              printf '%s\n\n' "$INPUT_NOTES"
+            fi
+            printf '%s\n' \
+              "Complete Pi4 Raspbian Buster ARM32 app + keycheck installer (with small update ZIPs)." \
+              "" \
+              "Automatic update check on startup, Developer Updates, verified download, backup and restart." \
+              "Install once with sh install.sh. Existing settings/PIN/state preserved." \
+              "Legacy .NET8 (${{ inputs.runtime_version }}) build; cross-published and tested on host, not verified on a physical Pi." \
+              "" \
+              "Source commit: ${COMMIT}"
+          } > "$NOTES_FILE"
+
+          ASSETS=("$ARCHIVE" "$CHECKSUM")
+          shopt -s nullglob
+          for f in artifacts/updates/CurtantControl-Update-v*-to-v${VERSION}-pi-buster-arm.zip artifacts/updates/CurtantControl-Update-v*-to-v${VERSION}-pi-buster-arm.zip.sha256; do
+            ASSETS+=("$f")
+          done
+          shopt -u nullglob
+
+          echo "Uploading ${#ASSETS[@]} release assets..."
+          gh release create "v$VERSION" "${ASSETS[@]}" \
+            --repo "${{ github.repository }}" \
+            --target "$COMMIT" \
+            --title "CurtantControl $VERSION" \
+            --notes-file "$NOTES_FILE" \
+            --draft
+
+          gh release edit "v$VERSION" \
+            --repo "${{ github.repository }}" \
+            --draft=false \
+            --latest
