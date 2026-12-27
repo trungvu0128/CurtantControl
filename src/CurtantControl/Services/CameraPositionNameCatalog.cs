@@ -11,12 +11,14 @@ public sealed record CameraNameColor(string Name, string Color, string? PreviewI
 public static class CameraPositionNameCatalog
 {
     public const string MillerArtworkUri = "avares://CurtantControl/Assets/RazrII/miller.jpg";
+    public const string ElevatorArtworkUri = "avares://CurtantControl/Assets/RazrII/elevator.jpg";
+    public const string PsPassArtworkUri = "avares://CurtantControl/Assets/RazrII/ps-pass.jpg";
 
     public static readonly CameraNameColor[] BuiltInOptions =
     [
-        new("PS Pass I", "gray", MillerArtworkUri),
-        new("PS Pass II", "gray", MillerArtworkUri),
-        new("PS Pass III", "gray", MillerArtworkUri)
+        new("PS Pass I", "gray", PsPassArtworkUri),
+        new("PS Pass II", "gray", PsPassArtworkUri),
+        new("PS Pass III", "gray", PsPassArtworkUri)
     ];
 
     public static CameraNameColor[] LoadOptions(string? path = null)

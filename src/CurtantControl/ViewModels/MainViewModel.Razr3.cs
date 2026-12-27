@@ -96,7 +96,7 @@ public partial class MainViewModel
         Razr3Backgrounds = _razr3.GetColorKeys().Select((key, id) =>
         {
             var preset = colors.First(color => color.Key == key);
-            return new CurtainOption(id, preset.Name, preset.Color) { SelectCommand = SelectRazr3SceneCommand };
+            return new CurtainOption(id, preset.Name, preset.Color, preset.PreviewImage) { SelectCommand = SelectRazr3SceneCommand };
         }).ToArray();
         Razr3Outside.SelectCommand = SelectRazr3SceneCommand;
         SetRazr3Selection(Razr3Backgrounds.Append(Razr3Outside).FirstOrDefault(scene => scene.Id == _razr3.SelectedSceneId));
@@ -123,6 +123,10 @@ public partial class MainViewModel
         if (!IsRazr3 || !CanSelectScene || scene is null ||
             (scene != Razr3Outside && !Razr3Backgrounds.Contains(scene))) return;
         SetRazr3Selection(scene);
+        if (scene != Razr3Outside && !string.IsNullOrWhiteSpace(scene.PreviewImage))
+            ShowBackgroundPreview(scene);
+        else
+            ClearBackgroundPreview();
         var updated = _razr3 with { SelectedSceneId = scene.Id };
         try
         {

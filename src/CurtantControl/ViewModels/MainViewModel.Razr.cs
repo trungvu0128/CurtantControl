@@ -200,14 +200,25 @@ public partial class MainViewModel
 
     private string? ResolveCameraImage(string name)
     {
-        if (_cameraImagePaths.TryGetValue(name, out var path) && path is not null) return path;
-        if (name.Equals("Black Hole", StringComparison.OrdinalIgnoreCase)
-            || name.Equals("Elevator", StringComparison.OrdinalIgnoreCase))
-            return "avares://CurtantControl/Assets/RazrII/black-hole.jpg";
-        if (name.Equals("Miller", StringComparison.OrdinalIgnoreCase)
-            || name.Equals("PS Pass I", StringComparison.OrdinalIgnoreCase)
+        _cameraImagePaths.TryGetValue(name, out var path);
+        if (name.Equals("Elevator", StringComparison.OrdinalIgnoreCase))
+        {
+            if (path is null || path.Equals("avares://CurtantControl/Assets/RazrII/black-hole.jpg", StringComparison.OrdinalIgnoreCase))
+                return CameraPositionNameCatalog.ElevatorArtworkUri;
+            return path;
+        }
+        if (name.Equals("PS Pass I", StringComparison.OrdinalIgnoreCase)
             || name.Equals("PS Pass II", StringComparison.OrdinalIgnoreCase)
             || name.Equals("PS Pass III", StringComparison.OrdinalIgnoreCase))
+        {
+            if (path is null || path.Equals(CameraPositionNameCatalog.MillerArtworkUri, StringComparison.OrdinalIgnoreCase))
+                return CameraPositionNameCatalog.PsPassArtworkUri;
+            return path;
+        }
+        if (path is not null) return path;
+        if (name.Equals("Black Hole", StringComparison.OrdinalIgnoreCase))
+            return "avares://CurtantControl/Assets/RazrII/black-hole.jpg";
+        if (name.Equals("Miller", StringComparison.OrdinalIgnoreCase))
             return CameraPositionNameCatalog.MillerArtworkUri;
         return _palette.Colors.FirstOrDefault(preset => preset.Name.Equals(name, StringComparison.OrdinalIgnoreCase))?.PreviewImage;
     }

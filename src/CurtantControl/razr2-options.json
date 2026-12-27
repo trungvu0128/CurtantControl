@@ -16,7 +16,7 @@
   {
     "Name": "Elevator",
     "Color": "gray",
-    "PreviewImage": "avares://CurtantControl/Assets/RazrII/black-hole.jpg"
+    "PreviewImage": "avares://CurtantControl/Assets/RazrII/elevator.jpg"
   },
   {
     "Name": "Subway",
@@ -69,16 +69,16 @@
   {
     "Name": "PS Pass I",
     "Color": "gray",
-    "PreviewImage": "avares://CurtantControl/Assets/RazrII/miller.jpg"
+    "PreviewImage": "avares://CurtantControl/Assets/RazrII/ps-pass.jpg"
   },
   {
     "Name": "PS Pass II",
     "Color": "gray",
-    "PreviewImage": "avares://CurtantControl/Assets/RazrII/miller.jpg"
+    "PreviewImage": "avares://CurtantControl/Assets/RazrII/ps-pass.jpg"
   },
   {
     "Name": "PS Pass III",
     "Color": "gray",
-    "PreviewImage": "avares://CurtantControl/Assets/RazrII/miller.jpg"
+    "PreviewImage": "avares://CurtantControl/Assets/RazrII/ps-pass.jpg"
   }
 ]

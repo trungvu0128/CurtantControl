@@ -1506,6 +1506,8 @@ Debug/Release and an 800x480 render passed.
 
 2026-12-26 Published `v0.12.22` (`19767c8`, full Buster ARM32 bundle + `.sha256`) via GitHub Actions run `51945169900`: replaced `Backgrounds/red.png`, `Backgrounds/blue.png`, `Backgrounds/pink.png`, and `Backgrounds/black.png`, and added `Leopard` (`leopard`, `#C48A3A`, `Backgrounds/leopard.png`) to both `colors.defaults.json` and `colors.json`. Added `small_from=none` support to `.github/workflows/release-pi-buster.yml`. No physical Pi run yet.
 
-2026-12-26 Bumped to `0.12.23`: lifted shadows (gamma 0.52, contrast 1.15) on `Backgrounds/black.png` (mean RGB `[9.7, 9.1, 11.5]` -> `[43.5, 40.5, 48.5]`) so black velvet folds remain clearly visible on the Pi touchscreen. Full Buster ARM32 bundle required because `black.png` changed.
+2026-12-26 Published `v0.12.23` (`a9e93e2`, full Buster ARM32 bundle + `.sha256`) via GitHub Actions run `51946249168`: lifted shadows (gamma 0.52, contrast 1.15) on `Backgrounds/black.png`. No physical Pi run yet.
+
+2026-12-27 Bumped to `0.12.24`: replaced `Backgrounds/black.png` with user-supplied velvet black photo (`1024×776`, mean RGB `[23.5, 23.8, 30.3]`), passed `preset.PreviewImage` and triggered `ShowBackgroundPreview` in `MainViewModel.Razr3.cs` so both RAZR I and RAZR 3 show background preview images. Added embedded RAZR II assets `Assets/RazrII/elevator.jpg` and `Assets/RazrII/ps-pass.jpg`, updated `CameraPositionNameCatalog.cs` and `razr2-options.json`, and remapped legacy stock URIs (`black-hole.jpg` for `Elevator`, `miller.jpg` for `PS Pass I/II/III`) in `ResolveCameraImage` so existing Pi installations preserving `razr2-options.json` immediately show the new artwork in User mode. Full Buster ARM32 bundle required because `black.png` changed.
 
 
