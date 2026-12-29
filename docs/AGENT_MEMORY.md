@@ -1508,6 +1508,8 @@ Debug/Release and an 800x480 render passed.
 
 2026-12-26 Published `v0.12.23` (`a9e93e2`, full Buster ARM32 bundle + `.sha256`) via GitHub Actions run `51946249168`: lifted shadows (gamma 0.52, contrast 1.15) on `Backgrounds/black.png`. No physical Pi run yet.
 
-2026-12-27 Bumped to `0.12.24`: replaced `Backgrounds/black.png` with user-supplied velvet black photo (`1024×776`, mean RGB `[23.5, 23.8, 30.3]`), passed `preset.PreviewImage` and triggered `ShowBackgroundPreview` in `MainViewModel.Razr3.cs` so both RAZR I and RAZR 3 show background preview images. Added embedded RAZR II assets `Assets/RazrII/elevator.jpg` and `Assets/RazrII/ps-pass.jpg`, updated `CameraPositionNameCatalog.cs` and `razr2-options.json`, and remapped legacy stock URIs (`black-hole.jpg` for `Elevator`, `miller.jpg` for `PS Pass I/II/III`) in `ResolveCameraImage` so existing Pi installations preserving `razr2-options.json` immediately show the new artwork in User mode. Full Buster ARM32 bundle required because `black.png` changed.
+2026-12-27 Published `v0.12.24` (`ff68572`, full Buster ARM32 bundle + `.sha256`) via GitHub Actions run `52041645282`: updated `Backgrounds/black.png`, enabled `ShowBackgroundPreview` in `MainViewModel.Razr3.cs`, added embedded `Assets/RazrII/elevator.jpg` and `Assets/RazrII/ps-pass.jpg`, and remapped legacy stock URIs for `Elevator` and `PS Pass I/II/III`. No physical Pi run yet.
+
+2026-12-29 Bumped to `0.12.25`: added `Lunar Green` (`lunar-green`, `#2E6264`, `Backgrounds/lunar-green.png`) and `Lunar Red` (`lunar-red`, `#A81E24`, `Backgrounds/lunar-red.png`) to `colors.defaults.json` and `colors.json`. Full Buster ARM32 bundle required because background images and `colors.defaults.json` changed.
 
 

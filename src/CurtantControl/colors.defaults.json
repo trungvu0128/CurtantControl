@@ -113,6 +113,18 @@
       "Name": "Leopard",
       "Color": "#C48A3A",
       "PreviewImage": "Backgrounds/leopard.png"
+    },
+    {
+      "Key": "lunar-green",
+      "Name": "Lunar Green",
+      "Color": "#2E6264",
+      "PreviewImage": "Backgrounds/lunar-green.png"
+    },
+    {
+      "Key": "lunar-red",
+      "Name": "Lunar Red",
+      "Color": "#A81E24",
+      "PreviewImage": "Backgrounds/lunar-red.png"
     }
   ],
   "Slots": [
