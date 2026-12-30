@@ -24,7 +24,7 @@
     }
   ],
   "vars": {
-    "APP_NAME": "123Click · Razr Config Hub",
-    "ALLOW_PUBLIC_STORE_READ": "false"
+    "APP_NAME": "123Click · Razr JSON Hub",
+    "ALLOW_PUBLIC_READ": "true"
   }
 }

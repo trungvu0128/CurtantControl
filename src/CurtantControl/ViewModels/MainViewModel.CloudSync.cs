@@ -18,12 +18,12 @@ public partial class MainViewModel
     [ObservableProperty] public partial bool IsCloudSyncTabActive { get; set; }
     [ObservableProperty] public partial bool IsSyncingCloud { get; set; }
     [ObservableProperty] public partial string CloudWorkerUrl { get; set; } = CloudSyncSettings.DefaultWorkerUrl;
-    [ObservableProperty] public partial string CloudApiKey { get; set; } = "";
     [ObservableProperty] public partial bool CloudAutoSyncOnStartup { get; set; }
-    [ObservableProperty] public partial string CloudSyncStatus { get; set; } = "Enter the sync API key from Razr JSON Hub.";
+    [ObservableProperty] public partial string CloudSyncStatus { get; set; } = "Ready to sync JSON options from your Worker URL.";
 
     public bool IsAppUpdatesTabActive => !IsCloudSyncTabActive;
-    public bool CanSyncCloud => Mode == ApplicationMode.Developer && !IsSyncingCloud && !IsMoving && !_disposed;
+    // Always keep Sync now enabled unless a sync request is already running.
+    public bool CanSyncCloud => !IsSyncingCloud && !_disposed;
 
     partial void OnIsCloudSyncTabActiveChanged(bool value) => OnPropertyChanged(nameof(IsAppUpdatesTabActive));
     partial void OnIsSyncingCloudChanged(bool value) => OnPropertyChanged(nameof(CanSyncCloud));
@@ -35,10 +35,9 @@ public partial class MainViewModel
         {
             var settings = _cloudSync.LoadSettings();
             CloudWorkerUrl = settings.WorkerUrl;
-            CloudApiKey = settings.ApiKey;
             CloudAutoSyncOnStartup = settings.AutoSyncOnStartup;
             if (settings.IsConfigured)
-                CloudSyncStatus = "JSON sync configured. Local slot and room assignments are preserved.";
+                CloudSyncStatus = "Ready to sync. Local slot and room assignments are preserved.";
         }
         catch (Exception error)
         {
@@ -150,7 +149,6 @@ public partial class MainViewModel
     private CloudSyncSettings BuildCloudSettings() => new()
     {
         WorkerUrl = CloudWorkerUrl.Trim().TrimEnd('/'),
-        ApiKey = CloudApiKey.Trim(),
         AutoSyncOnStartup = CloudAutoSyncOnStartup
     };
 }

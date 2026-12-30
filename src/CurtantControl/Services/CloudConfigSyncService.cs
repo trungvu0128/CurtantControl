@@ -14,12 +14,9 @@ public sealed record CloudSyncSettings
 {
     public const string DefaultWorkerUrl = "https://razr-config-hub.trungvu0128.workers.dev";
     public string WorkerUrl { get; set; } = DefaultWorkerUrl;
-    public string ApiKey { get; set; } = "";
     public bool AutoSyncOnStartup { get; set; }
 
-    public bool IsConfigured =>
-        !string.IsNullOrWhiteSpace(WorkerUrl) &&
-        !string.IsNullOrWhiteSpace(ApiKey);
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(WorkerUrl);
 }
 
 public sealed record CloudSyncResult(
@@ -86,13 +83,11 @@ public sealed class CloudConfigSyncService : ICloudConfigSyncService
         var root = doc.RootElement;
         var workerUrl = TryGetString(root, "WorkerUrl") ?? CloudSyncSettings.DefaultWorkerUrl;
         if (string.IsNullOrWhiteSpace(workerUrl)) workerUrl = CloudSyncSettings.DefaultWorkerUrl;
-        var apiKey = TryGetString(root, "ApiKey") ?? TryGetString(root, "StoreApiKey") ?? "";
         var autoSync = root.TryGetProperty("AutoSyncOnStartup", out var autoElem) &&
                        autoElem.ValueKind == JsonValueKind.True;
         return new CloudSyncSettings
         {
             WorkerUrl = workerUrl,
-            ApiKey = apiKey,
             AutoSyncOnStartup = autoSync
         };
     }
@@ -102,7 +97,6 @@ public sealed class CloudConfigSyncService : ICloudConfigSyncService
         var normalized = new CloudSyncSettings
         {
             WorkerUrl = settings.WorkerUrl.Trim().TrimEnd('/'),
-            ApiKey = settings.ApiKey.Trim(),
             AutoSyncOnStartup = settings.AutoSyncOnStartup
         };
         if (!string.IsNullOrEmpty(normalized.WorkerUrl)) ValidateWorkerUri(normalized.WorkerUrl);
@@ -112,19 +106,16 @@ public sealed class CloudConfigSyncService : ICloudConfigSyncService
     public async Task<CloudSyncResult> SyncAsync(CloudSyncSettings settings, CancellationToken cancellationToken)
     {
         var workerUrl = settings.WorkerUrl.Trim().TrimEnd('/');
-        var apiKey = settings.ApiKey.Trim();
         var baseUri = ValidateWorkerUri(workerUrl);
 
         var bundleUri = new Uri(baseUri, "/api/catalog/bundle");
         using var request = new HttpRequestMessage(HttpMethod.Get, bundleUri);
         request.Headers.UserAgent.ParseAdd("CurtantControl/1.0");
-        if (!string.IsNullOrWhiteSpace(apiKey))
-            request.Headers.Add("X-Sync-Key", apiKey);
 
         using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
             .ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
-            throw new InvalidDataException($"Cloudflare returned HTTP {(int)response.StatusCode}. Check Worker URL and API key.");
+            throw new InvalidDataException($"Cloudflare returned HTTP {(int)response.StatusCode}. Check Worker URL.");
 
         var rawBytes = await ReadBoundedAsync(response.Content, MaxBundleBytes, cancellationToken).ConfigureAwait(false);
         using var doc = JsonDocument.Parse(rawBytes);

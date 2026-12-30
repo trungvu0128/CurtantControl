@@ -557,12 +557,10 @@ function buildClientExport(view) {
 function renderExportTab() {
   const origin = location.origin;
   const panel = $('panel-export');
-  const key = state.catalog.syncKey;
-  const maskedKey = state.showApiKey ? key : 'rk_••••••••••••••••••••••••••••';
   const files = ['colors.json', 'razr2-options.json'];
   const jsonText = JSON.stringify(buildClientExport(state.exportView), null, 2);
-  const syncJson = JSON.stringify({ WorkerUrl: origin, ApiKey: key, AutoSyncOnStartup: true }, null, 2);
-  const curlCmd = `curl -sSf -H "X-Sync-Key: ${key}" \\\n  "${origin}/api/catalog/bundle" -o /tmp/razr-catalog.json`;
+  const syncJson = JSON.stringify({ WorkerUrl: origin, AutoSyncOnStartup: true }, null, 2);
+  const curlCmd = `curl -sSf "${origin}/api/catalog/bundle" -o /tmp/razr-catalog.json`;
 
   panel.innerHTML = `
     <div class="export-stack">
@@ -572,13 +570,11 @@ function renderExportTab() {
             <h2>${t('exportKeyTitle')}</h2>
             <p>${t('exportKeyDesc')}</p>
           </div>
-          <button type="button" class="btn btn-ghost btn-sm" id="rotateKeyBtn">${t('btnRotateKey')}</button>
+          <button type="button" class="btn btn-primary btn-sm" id="copyUrlBtn">${t('btnCopyUrl')}</button>
         </div>
         <div class="card-body">
           <div class="api-key-box">
-            <code>${escapeHtml(maskedKey)}</code>
-            <button type="button" class="btn btn-ghost btn-sm" id="toggleKeyBtn">${state.showApiKey ? t('btnHide') : t('btnShow')}</button>
-            <button type="button" class="btn btn-primary btn-sm" id="copyKeyBtn">${t('btnCopyKey')}</button>
+            <code>${escapeHtml(origin)}</code>
           </div>
           <p class="preview-note" style="margin-bottom:8px">${t('exportCurlHint')}</p>
           <pre class="code-block">${escapeHtml(curlCmd)}</pre>
@@ -605,28 +601,13 @@ function renderExportTab() {
     </div>
   `;
 
-  $('toggleKeyBtn').addEventListener('click', () => {
-    state.showApiKey = !state.showApiKey;
-    renderExportTab();
-  });
-  $('copyKeyBtn').addEventListener('click', async () => {
-    await navigator.clipboard.writeText(key);
-    toast(t('toastKeyCopied'), 'ok');
+  $('copyUrlBtn').addEventListener('click', async () => {
+    await navigator.clipboard.writeText(origin);
+    toast(t('toastCopied', { name: 'Worker URL' }), 'ok');
   });
   $('copySyncJsonBtn').addEventListener('click', async () => {
     await navigator.clipboard.writeText(syncJson);
     toast(t('toastCopied', { name: 'cloud-sync.json' }), 'ok');
-  });
-  $('rotateKeyBtn').addEventListener('click', async () => {
-    if (!confirm(t('confirmRotateKey'))) return;
-    try {
-      const data = await apiFetch('/api/catalog/rotate-key', { method: 'POST' });
-      state.catalog = data.catalog;
-      toast(t('toastKeyRotated'), 'ok');
-      renderExportTab();
-    } catch (err) {
-      toast(err.message, 'err');
-    }
   });
   panel.querySelectorAll('[data-exp-view]').forEach((btn) => {
     btn.addEventListener('click', () => {

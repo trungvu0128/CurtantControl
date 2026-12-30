@@ -2129,11 +2129,11 @@ await Check("CloudConfigSyncService merges catalog options, localizes images, an
             Value = new() { FixedColor = "white", M1Color = "blue", M2Color = "green", M3Color = "legacy-keep", M4Color = "pink", OutsideAngle = 72, RoomAngle = 175, Simulate = false, CalibrationConfirmed = true }
         };
         var fakePng = new byte[] { 137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 1 };
-        var requestedHeaders = new List<(string Uri, string? UserAgent, string? SyncKey)>();
+        var requestedHeaders = new List<(string Uri, string? UserAgent)>();
         var handler = new DelegateHttpHandler(req =>
         {
-            requestedHeaders.Add((req.RequestUri!.ToString(), req.Headers.UserAgent.ToString(),
-                req.Headers.TryGetValues("X-Sync-Key", out var k) ? k.Single() : null));
+            requestedHeaders.Add((req.RequestUri!.ToString(), req.Headers.UserAgent.ToString()));
+            Assert(!req.Headers.Contains("X-Sync-Key"), "Sync should not require or send X-Sync-Key header.");
             if (req.RequestUri.AbsolutePath == "/api/catalog/bundle")
             {
                 var bundle = """
@@ -2176,17 +2176,16 @@ await Check("CloudConfigSyncService merges catalog options, localizes images, an
         var syncSettings = new CloudSyncSettings
         {
             WorkerUrl = "https://razr-config-hub.trungvu0128.workers.dev",
-            ApiKey = "rk_secret123",
             AutoSyncOnStartup = true
         };
         service.SaveSettings(syncSettings);
-        Assert(service.LoadSettings().ApiKey == "rk_secret123", "Cloud settings did not round-trip.");
+        Assert(service.LoadSettings().IsConfigured && service.LoadSettings().WorkerUrl == syncSettings.WorkerUrl, "Cloud settings did not round-trip.");
 
         var result = await service.SyncAsync(syncSettings, CancellationToken.None);
         Assert(result.CatalogVersion == 7 && result.PaletteCount == 6 && result.Razr2OptionCount == 2 && result.DownloadedImages == 1,
             "Unexpected cloud sync result counts.");
-        Assert(requestedHeaders[0].SyncKey == "rk_secret123" && (requestedHeaders[0].UserAgent?.Contains("CurtantControl") ?? false),
-            "Missing X-Sync-Key or User-Agent header.");
+        Assert(requestedHeaders[0].UserAgent?.Contains("CurtantControl") ?? false,
+            "Missing User-Agent header.");
 
         var savedPalette = paletteStore.Load();
         Assert(savedPalette.RelayOrderFrontToBack is [4, 3, 2, 1] && savedPalette.ReverseRelayAssignments,
@@ -2205,6 +2204,10 @@ await Check("CloudConfigSyncService merges catalog options, localizes images, an
             "Razr II options were not localized.");
         Assert(razr3Store.Value.M3Color == "legacy-keep" && razr3Store.Value.OutsideAngle == 72 && !razr3Store.Value.Simulate,
             "Cloud sync mutated Razr 3 store.");
+        // Verify Sync now stays enabled in User mode too (never latched false on startup).
+        await using var vm = new MainViewModel(new PhotoboothSettings { SimulateRelays = true },
+            paletteStore: paletteStore, razr3Store: razr3Store, cloudSyncService: service);
+        Assert(vm.CanSyncCloud, "Sync now button must stay enabled when idle.");
     }
     finally { Directory.Delete(temp, recursive: true); }
 });
@@ -2218,12 +2221,11 @@ await Check("CloudConfigSyncService keeps existing local files intact on HTTP fa
         var original = new CurtainPalette();
         paletteStore.Save(original);
         var razr3Store = new MemoryRazr3Store { Value = new() { M1Color = "blue" } };
-        using var http = new HttpClient(new DelegateHttpHandler(_ => Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.Unauthorized))));
+        using var http = new HttpClient(new DelegateHttpHandler(_ => Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NotFound))));
         var service = new CloudConfigSyncService(http, Path.Combine(temp, "cloud-sync.json"), temp, paletteStore, razr3Store);
         await Throws<InvalidDataException>(() => service.SyncAsync(new()
         {
-            WorkerUrl = "https://razr-config-hub.trungvu0128.workers.dev",
-            ApiKey = "rk_bad"
+            WorkerUrl = "https://razr-config-hub.trungvu0128.workers.dev"
         }, CancellationToken.None));
         Assert(razr3Store.Value.M1Color == "blue", "Failed cloud sync mutated local stores.");
     }

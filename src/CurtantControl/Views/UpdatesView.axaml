@@ -31,14 +31,10 @@
      </StackPanel>
 
      <StackPanel Spacing="12" IsVisible="{Binding IsCloudSyncTabActive}">
-      <TextBlock Text="Pull color and Razr II option lists (colors.json, razr2-options.json) from Cloudflare Workers. Local slot/room assignments, relay pins, and motor calibration stay untouched." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="13"/>
+      <TextBlock Text="Pull color and Razr II option lists (colors.json, razr2-options.json) directly from your Cloudflare Worker URL. Local slot/room assignments, relay pins, and motor calibration stay untouched." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="13"/>
       <StackPanel Spacing="4">
        <TextBlock Text="Worker URL" FontSize="13" Foreground="{DynamicResource MutedBrush}"/>
        <TextBox Text="{Binding CloudWorkerUrl, Mode=TwoWay}" PlaceholderText="https://razr-config-hub.trungvu0128.workers.dev" CornerRadius="10"/>
-      </StackPanel>
-      <StackPanel Spacing="4">
-       <TextBlock Text="Sync API Key (X-Sync-Key)" FontSize="13" Foreground="{DynamicResource MutedBrush}"/>
-       <TextBox Text="{Binding CloudApiKey, Mode=TwoWay}" PasswordChar="•" PlaceholderText="rk_..." CornerRadius="10"/>
       </StackPanel>
       <CheckBox Content="Auto sync JSON options on startup" IsChecked="{Binding CloudAutoSyncOnStartup, Mode=TwoWay}" Foreground="{DynamicResource TextBrush}"/>
       <TextBlock Text="{Binding CloudSyncStatus}" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource AccentTextBrush}"/>

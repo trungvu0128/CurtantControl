@@ -65,16 +65,6 @@ function isAdminAuthorized(request: Request, env: Env): boolean {
   return token !== null && timingSafeEqual(token, configured);
 }
 
-function canReadCatalogExport(request: Request, env: Env, syncKey: string, url: URL): boolean {
-  if (env.ALLOW_PUBLIC_READ === 'true' || env.ALLOW_PUBLIC_STORE_READ === 'true') return true;
-  if (isAdminAuthorized(request, env)) return true;
-  const headerKey =
-    request.headers.get('X-Sync-Key')?.trim() ||
-    request.headers.get('X-Store-Key')?.trim() ||
-    url.searchParams.get('key')?.trim();
-  return headerKey !== undefined && headerKey.length > 0 && timingSafeEqual(headerKey, syncKey);
-}
-
 export class RazrConfigHub extends DurableObject<Env> {
   private readonly repo: SqliteCatalogRepository;
 
@@ -124,13 +114,10 @@ export class RazrConfigHub extends DurableObject<Env> {
         return jsonResponse({ images: STOCK_IMAGES });
       }
 
-      // Raspberry Pi / app export endpoints (authorized via X-Sync-Key or ADMIN_TOKEN)
+      // Public read endpoints for CurtantControl & sync scripts (URL only, no API key required)
       const exportMatch = path.match(/^\/api\/catalog\/(bundle|export\/(colors\.json|razr2-options\.json))$/);
       if (exportMatch && request.method === 'GET') {
         const catalog = this.repo.getCatalog();
-        if (!canReadCatalogExport(request, this.env, catalog.syncKey, url)) {
-          return errorResponse('Thiếu quyền truy cập. Truyền header X-Sync-Key hoặc ADMIN_TOKEN.', 401);
-        }
         const origin = url.origin;
         if (exportMatch[1] === 'bundle') {
           return jsonResponse(exportCatalogBundle(catalog, origin));
