@@ -2,24 +2,59 @@
  xmlns:vm="using:CurtantControl.ViewModels" x:Class="CurtantControl.Views.UpdatesView" x:DataType="vm:MainViewModel">
  <Border Background="#B8000000" Padding="24">
   <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Center">
-   <Border Width="650" Background="{DynamicResource PanelBrush}" CornerRadius="24" Padding="30">
-    <StackPanel Spacing="18">
-     <TextBlock Text="App updates" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/>
-     <Grid ColumnDefinitions="*,*">
-      <StackPanel Spacing="6"><TextBlock Text="Installed version" Foreground="{DynamicResource MutedBrush}"/><TextBlock Text="{Binding CurrentAppVersion}" FontSize="22" Foreground="{DynamicResource TextBrush}"/></StackPanel>
-      <StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="New version" Foreground="{DynamicResource MutedBrush}"/><TextBlock Text="{Binding LatestAppVersion}" FontSize="22" Foreground="{DynamicResource TextBrush}"/></StackPanel>
+   <Border Width="660" Background="{DynamicResource PanelBrush}" CornerRadius="24" Padding="28">
+    <StackPanel Spacing="16">
+     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+      <TextBlock Text="Updates &amp; Cloud Sync" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+       <Button Content="App updates" Command="{Binding ShowAppUpdatesTabCommand}" Padding="14,10" CornerRadius="10"/>
+       <Button Content="Store config sync" Command="{Binding ShowCloudSyncTabCommand}" Padding="14,10" CornerRadius="10"/>
+      </StackPanel>
      </Grid>
-     <TextBlock Text="{Binding UpdateStatus}" FontSize="18" TextWrapping="Wrap" Foreground="{DynamicResource AccentTextBrush}"/>
-     <TextBlock Text="{Binding UpdateDownloadSize}" Foreground="{DynamicResource MutedBrush}"/>
-     <TextBlock Text="{Binding LastUpdateOutcome}" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
-     <ProgressBar IsVisible="{Binding IsUpdateBusy}" IsIndeterminate="True" Height="5"/>
-     <ScrollViewer MaxHeight="180"><TextBlock Text="{Binding UpdateNotes}" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}" FontSize="15"/></ScrollViewer>
-     <TextBlock Text="{Binding UpdateInstallHint}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="15"/>
-     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-      <Button Content="Later / Cancel" Command="{Binding CloseUpdatesCommand}" Padding="18,16" CornerRadius="12"/>
-      <Button Grid.Column="1" Content="Check again" Command="{Binding CheckUpdatesCommand}" IsEnabled="{Binding CanCheckUpdate}" HorizontalAlignment="Right" Padding="18,16" CornerRadius="12"/>
-      <Button Grid.Column="2" Content="Download &amp; install" Command="{Binding InstallUpdateCommand}" IsEnabled="{Binding CanInstallUpdate}" Background="#F2AA7E" Foreground="#19191F" Padding="18,16" CornerRadius="12"/>
-     </Grid>
+
+     <StackPanel Spacing="16" IsVisible="{Binding IsAppUpdatesTabActive}">
+      <Grid ColumnDefinitions="*,*">
+       <StackPanel Spacing="6"><TextBlock Text="Installed version" Foreground="{DynamicResource MutedBrush}"/><TextBlock Text="{Binding CurrentAppVersion}" FontSize="22" Foreground="{DynamicResource TextBrush}"/></StackPanel>
+       <StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="New version" Foreground="{DynamicResource MutedBrush}"/><TextBlock Text="{Binding LatestAppVersion}" FontSize="22" Foreground="{DynamicResource TextBrush}"/></StackPanel>
+      </Grid>
+      <TextBlock Text="{Binding UpdateStatus}" FontSize="18" TextWrapping="Wrap" Foreground="{DynamicResource AccentTextBrush}"/>
+      <TextBlock Text="{Binding UpdateDownloadSize}" Foreground="{DynamicResource MutedBrush}"/>
+      <TextBlock Text="{Binding LastUpdateOutcome}" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+      <ProgressBar IsVisible="{Binding IsUpdateBusy}" IsIndeterminate="True" Height="5"/>
+      <ScrollViewer MaxHeight="160"><TextBlock Text="{Binding UpdateNotes}" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}" FontSize="15"/></ScrollViewer>
+      <TextBlock Text="{Binding UpdateInstallHint}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="14"/>
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+       <Button Content="Later / Cancel" Command="{Binding CloseUpdatesCommand}" Padding="18,14" CornerRadius="12"/>
+       <Button Grid.Column="1" Content="Check again" Command="{Binding CheckUpdatesCommand}" IsEnabled="{Binding CanCheckUpdate}" HorizontalAlignment="Right" Padding="18,14" CornerRadius="12"/>
+       <Button Grid.Column="2" Content="Download &amp; install" Command="{Binding InstallUpdateCommand}" IsEnabled="{Binding CanInstallUpdate}" Background="#F2AA7E" Foreground="#19191F" Padding="18,14" CornerRadius="12"/>
+      </Grid>
+     </StackPanel>
+
+     <StackPanel Spacing="12" IsVisible="{Binding IsCloudSyncTabActive}">
+      <TextBlock Text="Pull Razr I, II, and 3 names, colors, and preview images from your Cloudflare Workers store. Hardware pins and motor calibration are preserved." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="13"/>
+      <StackPanel Spacing="4">
+       <TextBlock Text="Worker URL" FontSize="13" Foreground="{DynamicResource MutedBrush}"/>
+       <TextBox Text="{Binding CloudWorkerUrl, Mode=TwoWay}" PlaceholderText="https://razr-config-hub.trungvu0128.workers.dev" CornerRadius="10"/>
+      </StackPanel>
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+       <StackPanel Spacing="4">
+        <TextBlock Text="Store slug" FontSize="13" Foreground="{DynamicResource MutedBrush}"/>
+        <TextBox Text="{Binding CloudStoreSlug, Mode=TwoWay}" PlaceholderText="q1-nguyen-hue" CornerRadius="10"/>
+       </StackPanel>
+       <StackPanel Grid.Column="1" Spacing="4">
+        <TextBlock Text="Store API Key (X-Store-Key)" FontSize="13" Foreground="{DynamicResource MutedBrush}"/>
+        <TextBox Text="{Binding CloudStoreApiKey, Mode=TwoWay}" PasswordChar="•" PlaceholderText="rk_..." CornerRadius="10"/>
+       </StackPanel>
+      </Grid>
+      <CheckBox Content="Auto sync store config on startup" IsChecked="{Binding CloudAutoSyncOnStartup, Mode=TwoWay}" Foreground="{DynamicResource TextBrush}"/>
+      <TextBlock Text="{Binding CloudSyncStatus}" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource AccentTextBrush}"/>
+      <ProgressBar IsVisible="{Binding IsSyncingCloud}" IsIndeterminate="True" Height="5"/>
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+       <Button Content="Close" Command="{Binding CloseUpdatesCommand}" Padding="18,14" CornerRadius="12"/>
+       <Button Grid.Column="1" Content="Save settings" Command="{Binding SaveCloudSyncSettingsCommand}" HorizontalAlignment="Right" Padding="18,14" CornerRadius="12"/>
+       <Button Grid.Column="2" Content="Sync now" Command="{Binding SyncCloudConfigCommand}" IsEnabled="{Binding CanSyncCloud}" Background="#F2AA7E" Foreground="#19191F" Padding="18,14" CornerRadius="12"/>
+      </Grid>
+     </StackPanel>
     </StackPanel>
    </Border>
   </Viewbox>

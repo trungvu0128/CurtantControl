@@ -76,7 +76,8 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         ICameraButtonSelectionStore? cameraButtonSelectionStore = null, ISwitchPinStore? switchPinStore = null,
         IAppUpdateService? updateService = null, IRazr3ConfigurationStore? razr3Store = null,
         Func<RazrConfiguration, IRazrHardware>? razr3MotorFactory = null,
-        IWifiService? wifiService = null)
+        IWifiService? wifiService = null,
+        ICloudConfigSyncService? cloudSyncService = null)
     {
         _settings = settings;
         _updates = updateService ?? new NoAppUpdates();
@@ -159,6 +160,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         catch (Exception error) { AddLog($"Could not restore curtain commands: {error.Message}"); }
         InitializeRazr(razrStore, razrHardwareFactory, cameraButtonSelectionStore);
         InitializeRazr3(razr3Store, razr3MotorFactory);
+        InitializeCloudSync(cloudSyncService);
         if (IsRazrI) RestoreBackgroundButtonSelection(stage: false);
         if (IsRazrI) InitializeCurtainRelays(relayController);
         else _relays = relayController; // A supplied controller is already initialized by its caller.

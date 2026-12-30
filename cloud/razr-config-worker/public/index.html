@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>123Click · Quản lý cấu hình Razr theo Store</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141414'/%3E%3Ccircle cx='16' cy='16' r='6.5' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3Ccircle cx='24' cy='8' r='2.5' fill='%23c81e2b'/%3E%3C/svg%3E">
+  <meta name="description" content="Quản lý tên, màu sắc và hình ảnh preview của Razr I, Razr II và Camera RAZR 3 cho nhiều store trên Cloudflare Workers.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar" role="banner">
+    <div class="topbar-brand">
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Mở danh sách store">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="brand-mark" aria-hidden="true">
+        <span class="brand-lens"></span>
+        <span class="brand-dot"></span>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title">123Click</div>
+        <div class="brand-sub">Razr Config Hub · Cloudflare Workers</div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" class="lang-btn active" data-lang="vi" id="langVi">VI</button>
+        <button type="button" class="lang-btn" data-lang="ko" id="langKo">KO</button>
+      </div>
+      <button type="button" class="btn btn-ghost" id="openMediaBtn">
+        <span class="label-desktop">Thư viện ảnh</span>
+        <span class="label-mobile">Ảnh</span>
+      </button>
+      <button type="button" class="btn btn-ghost hidden" id="authBtn">
+        <span class="label-desktop">Đăng nhập Admin</span>
+        <span class="label-mobile">Admin</span>
+      </button>
+      <button type="button" class="btn btn-primary" id="newStoreBtn">
+        <span class="label-desktop">+ Thêm store</span>
+        <span class="label-mobile">+ Store</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="store-rail" id="storeRail" aria-label="Danh sách cửa hàng">
+      <div class="rail-header">
+        <div class="rail-heading">
+          <div class="rail-heading-left">
+            <span>Cửa hàng</span>
+            <span class="count-badge" id="storeCount">0</span>
+          </div>
+          <button type="button" class="icon-close rail-close-btn" id="closeRailBtn" aria-label="Đóng danh sách">×</button>
+        </div>
+        <div class="search-box">
+          <input type="search" id="storeSearch" placeholder="Tìm store theo tên, slug..." autocomplete="off">
+        </div>
+      </div>
+      <div class="store-list" id="storeList" role="listbox" aria-label="Chọn store"></div>
+    </aside>
+
+    <div class="rail-backdrop" id="railBackdrop"></div>
+
+    <main class="editor-main" id="editorMain">
+      <div class="empty-state" id="emptyState">
+        <h2>Chọn hoặc tạo store đầu tiên</h2>
+        <p>Mỗi store sẽ map đầy đủ 3 cấu hình: <strong>Razr I</strong> (5 phông nền rèm), <strong>Razr II</strong> (2 vị trí camera &amp; catalog), và <strong>Camera RAZR 3</strong> (5 phông trong phòng + cảnh ngoài trời).</p>
+        <button type="button" class="btn btn-primary" id="emptyCreateBtn">+ Tạo store mới</button>
+      </div>
+
+      <section class="store-shell hidden" id="storeShell">
+        <div class="store-header">
+          <div class="store-identity">
+            <div class="store-title-row">
+              <h1 id="storeTitle">Store</h1>
+              <span class="version-chip" id="storeVersion">v1</span>
+              <span class="dirty-chip hidden" id="dirtyChip">Chưa lưu</span>
+            </div>
+            <div class="store-meta-row">
+              <code class="slug-code" id="storeSlug">/slug</code>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span id="storeLocation" class="meta-muted">Chưa cập nhật địa chỉ</span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span id="storeUpdated" class="meta-muted"></span>
+            </div>
+          </div>
+
+          <div class="store-actions">
+            <button type="button" class="btn btn-ghost btn-sm mobile-switch-btn" id="mobileSwitchStoreBtn">Đổi store</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="editStoreMetaBtn">Sửa thông tin</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="cloneStoreBtn">Nhân bản</button>
+            <button type="button" class="btn btn-primary" id="saveConfigBtn" disabled>Lưu thay đổi</button>
+          </div>
+        </div>
+
+        <nav class="tab-bar" role="tablist" aria-label="Cấu hình Razr">
+          <button type="button" class="tab-btn active" role="tab" id="tab-razr1" data-tab="razr1" aria-selected="true">
+            <span>Razr I</span>
+            <small>5 phông nền</small>
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-razr2" data-tab="razr2" aria-selected="false">
+            <span>Razr II</span>
+            <small>2 vị trí camera</small>
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-razr3" data-tab="razr3" aria-selected="false">
+            <span>Camera RAZR 3</span>
+            <small>5 + 1 cảnh</small>
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-export" data-tab="export" aria-selected="false">
+            <span>API &amp; JSON</span>
+            <small>Đồng bộ Pi</small>
+          </button>
+        </nav>
+
+        <div class="tab-panels">
+          <div class="tab-panel" id="panel-razr1" role="tabpanel" aria-labelledby="tab-razr1"></div>
+          <div class="tab-panel hidden" id="panel-razr2" role="tabpanel" aria-labelledby="tab-razr2"></div>
+          <div class="tab-panel hidden" id="panel-razr3" role="tabpanel" aria-labelledby="tab-razr3"></div>
+          <div class="tab-panel hidden" id="panel-export" role="tabpanel" aria-labelledby="tab-export"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Sticky bottom save bar for mobile when changes are unsaved -->
+  <div class="mobile-save-bar hidden" id="mobileSaveBar">
+    <div class="mobile-save-info">
+      <strong>Có thay đổi chưa lưu</strong>
+      <small id="mobileSaveMeta">Nhấn lưu để đồng bộ lên Cloudflare</small>
+    </div>
+    <button type="button" class="btn btn-accent" id="mobileSaveBtn">Lưu ngay</button>
+  </div>
+
+  <!-- Store create/edit/clone modal -->
+  <dialog class="modal" id="storeModal">
+    <form class="modal-card" id="storeForm" method="dialog">
+      <div class="modal-head">
+        <h2 id="storeModalTitle">Tạo store mới</h2>
+        <button type="button" class="icon-close" data-close="storeModal" aria-label="Đóng">×</button>
+      </div>
+      <div class="modal-body">
+        <label class="field">
+          <span>Tên store *</span>
+          <input type="text" id="inputStoreName" maxlength="60" required placeholder="VD: 123Click Hoàn Kiếm">
+        </label>
+        <label class="field" id="slugField">
+          <span>Slug (mã URL duy nhất) *</span>
+          <input type="text" id="inputStoreSlug" maxlength="48" placeholder="vd: ha-noi-hoan-kiem">
+          <small>Dùng cho endpoint đồng bộ: <code>/api/stores/&lt;slug&gt;/export/colors.json</code></small>
+        </label>
+        <label class="field">
+          <span>Địa chỉ / khu vực</span>
+          <input type="text" id="inputStoreLocation" maxlength="120" placeholder="VD: 45 Tràng Tiền, Hà Nội">
+        </label>
+        <label class="field" id="cloneField">
+          <span>Khởi tạo 3 cấu hình Razr từ</span>
+          <select id="inputCloneFrom"></select>
+        </label>
+        <label class="field">
+          <span>Ghi chú vận hành</span>
+          <textarea id="inputStoreNotes" rows="2" maxlength="400" placeholder="Ghi chú nội bộ (tùy chọn)..."></textarea>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-danger-text hidden" id="deleteStoreBtn">Xóa store</button>
+        <div class="modal-foot-right">
+          <button type="button" class="btn btn-ghost" data-close="storeModal">Hủy</button>
+          <button type="submit" class="btn btn-primary" id="submitStoreBtn">Tạo store</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Image picker / R2 Media Library modal -->
+  <dialog class="modal modal-wide" id="mediaModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="mediaModalTitle">Thư viện hình ảnh</h2>
+        <button type="button" class="icon-close" data-close="mediaModal" aria-label="Đóng">×</button>
+      </div>
+      <div class="media-toolbar">
+        <div class="segmented" role="tablist">
+          <button type="button" class="seg-btn active" data-media-tab="stock" id="mediaTabStock">Ảnh có sẵn (20)</button>
+          <button type="button" class="seg-btn" data-media-tab="uploaded" id="mediaTabUploaded">Ảnh đã tải lên</button>
+          <button type="button" class="seg-btn" data-media-tab="custom" id="mediaTabCustom">URL / Đường dẫn</button>
+        </div>
+        <label class="btn btn-primary btn-sm upload-trigger" id="uploadLabel">
+          <span>↑ Tải ảnh lên</span>
+          <input type="file" id="mediaFileInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+        </label>
+      </div>
+      <div class="modal-body media-body">
+        <div class="dropzone" id="mediaDropzone">
+          Kéo thả ảnh PNG, JPG, WEBP hoặc GIF vào đây (tự nén nhẹ trước khi lưu lên Cloudflare)
+        </div>
+        <div class="media-grid" id="mediaGridStock"></div>
+        <div class="media-grid hidden" id="mediaGridUploaded"></div>
+        <div class="custom-url-pane hidden" id="mediaCustomPane">
+          <label class="field">
+            <span>Đường dẫn hình ảnh</span>
+            <input type="text" id="customImageUrlInput" placeholder="https://... hoặc Backgrounds/blue.png hoặc avares://CurtantControl/Assets/RazrII/miller.jpg">
+            <small>Hỗ trợ ảnh public trên HTTPS, ảnh đã tải lên (<code>/api/media/...</code>), đường dẫn tương đối trên Pi (<code>Backgrounds/...</code>), hoặc resource nội bộ <code>avares://...</code>.</small>
+          </label>
+          <div class="custom-url-actions">
+            <button type="button" class="btn btn-ghost" id="clearImageBtn">Gỡ hình ảnh</button>
+            <button type="button" class="btn btn-primary" id="applyCustomUrlBtn">Áp dụng đường dẫn</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Add Color / Option / Backdrop modal (shared across Razr I, II, 3) -->
+  <dialog class="modal" id="addItemModal">
+    <form class="modal-card" id="addItemForm" method="dialog">
+      <div class="modal-head">
+        <h2 id="addItemModalTitle">Thêm màu mới</h2>
+        <button type="button" class="icon-close" data-close="addItemModal" aria-label="Đóng">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="add-item-preview-row">
+          <button type="button" class="thumb-btn add-item-thumb" id="addItemThumbBtn" title="Chọn hình ảnh">
+            <img id="addItemThumbImg" alt="" class="hidden">
+            <span class="thumb-overlay">Chọn ảnh</span>
+          </button>
+          <div class="add-item-thumb-actions">
+            <div class="add-item-preview-meta">
+              <strong id="addItemPreviewLabel">Chưa chọn ảnh</strong>
+              <small>Chạm vào ô ảnh hoặc nút bên dưới để chọn ảnh stock, ảnh tải lên, hoặc URL.</small>
+            </div>
+            <div class="add-item-btn-row">
+              <button type="button" class="btn btn-ghost btn-sm" id="addItemPickImgBtn">Chọn ảnh</button>
+              <button type="button" class="btn btn-danger-text btn-sm hidden" id="addItemClearImgBtn">Gỡ ảnh</button>
+            </div>
+          </div>
+        </div>
+
+        <label class="field">
+          <span>Tên hiển thị *</span>
+          <input type="text" id="inputItemName" maxlength="40" required placeholder="VD: Đỏ nhung, Studio Xanh...">
+        </label>
+
+        <label class="field" id="addItemKeyField">
+          <span>Mã key *</span>
+          <input type="text" id="inputItemKey" class="hex-input" style="text-transform:lowercase" maxlength="48" placeholder="vd: do-nhung">
+          <small>Chữ thường, số, dấu <code>-</code> hoặc <code>_</code>. Tự sinh theo tên nếu để trống.</small>
+        </label>
+
+        <div class="field">
+          <label for="inputItemHex"><span>Màu sắc *</span></label>
+          <div class="color-group">
+            <input type="color" class="color-picker add-item-picker" id="inputItemColorPicker" value="#C81E2B" aria-label="Chọn màu">
+            <input type="text" class="input hex-input" id="inputItemHex" maxlength="7" value="#C81E2B" required placeholder="#RRGGBB">
+          </div>
+          <div class="add-item-swatches" id="addItemSwatches"></div>
+        </div>
+
+        <label class="field" id="addItemAssignField">
+          <span id="addItemAssignLabel">Gán ngay vào vị trí (tùy chọn)</span>
+          <select id="inputItemAssign"></select>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <div class="modal-foot-right">
+          <button type="button" class="btn btn-ghost" data-close="addItemModal">Hủy</button>
+          <button type="submit" class="btn btn-primary" id="submitAddItemBtn">Thêm màu</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Admin token dialog (when ADMIN_TOKEN secret is enabled) -->
+  <dialog class="modal" id="authModal">
+    <form class="modal-card" id="authForm" method="dialog">
+      <div class="modal-head">
+        <h2>Đăng nhập quản trị</h2>
+        <button type="button" class="icon-close" data-close="authModal" aria-label="Đóng">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="auth-hint">Worker này đang bật bảo vệ bằng <code>ADMIN_TOKEN</code>. Nhập token để tải và cập nhật cấu hình store.</p>
+        <label class="field">
+          <span>Admin Token</span>
+          <input type="password" id="inputAdminToken" required placeholder="Nhập ADMIN_TOKEN...">
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-danger-text" id="logoutBtn">Xóa token đã lưu</button>
+        <div class="modal-foot-right">
+          <button type="button" class="btn btn-ghost" data-close="authModal">Hủy</button>
+          <button type="submit" class="btn btn-primary">Xác nhận</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

@@ -18,6 +18,7 @@ public partial class MainWindow : Window
             vm.UpdateInstallReady += CloseForUpdate;
             vm.StartCamera();
             _ = vm.CheckForUpdatesOnStartupAsync();
+            _ = vm.CheckCloudSyncOnStartupAsync();
         };
         Closed += (_, _) => { if (_updatesViewModel is not null) _updatesViewModel.UpdateInstallReady -= CloseForUpdate; };
         Closing += async (_, args) =>

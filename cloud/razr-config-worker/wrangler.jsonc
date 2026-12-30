@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "razr-config-hub",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-05-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "HUB",
+        "class_name": "RazrConfigHub"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["RazrConfigHub"]
+    }
+  ],
+  "vars": {
+    "APP_NAME": "123Click · Razr Config Hub",
+    "ALLOW_PUBLIC_STORE_READ": "false"
+  }
+}

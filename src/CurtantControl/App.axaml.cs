@@ -25,11 +25,17 @@ public partial class App : Application
                 var settings = PhotoboothSettings.Load();
                 // Paper mapping: M4 nearest camera, then M3, M2, M1, fixed White.
                 settings.CurtainOrderFrontToBack = [4, 3, 2, 1];
+                var razrStore = new RazrConfigurationStore();
+                var razr3Store = new Razr3ConfigurationStore();
+                var paletteStore = new CurtainPaletteStore();
                 viewModel = new MainViewModel(settings,
+                    paletteStore: paletteStore,
                     commandStateStore: new CurtainCommandStateStore(settings.SimulateRelays),
-                    razrStore: new RazrConfigurationStore(),
-                    razr3Store: new Razr3ConfigurationStore(),
-                    cameraButtonSelectionStore: new CameraButtonSelectionStore(), switchPinStore: new SwitchPinStore(), updateService: new GitHubAppUpdates(), wifiService: new LinuxWifiService());
+                    razrStore: razrStore,
+                    razr3Store: razr3Store,
+                    cameraButtonSelectionStore: new CameraButtonSelectionStore(), switchPinStore: new SwitchPinStore(), updateService: new GitHubAppUpdates(),
+                    wifiService: new LinuxWifiService(),
+                    cloudSyncService: new CloudConfigSyncService(paletteStore: paletteStore, razrStore: razrStore, razr3Store: razr3Store));
             }
             catch (Exception error)
             {

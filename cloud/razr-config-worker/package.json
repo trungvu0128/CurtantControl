@@ -1,0 +1,19 @@
+{
+  "name": "curtantcontrol-razr-config-worker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multi-store Cloudflare Workers web app for managing CurtantControl Razr I, II, and 3 names, colors, and preview images.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:migrate:local": "wrangler d1 migrations apply razr-config-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply razr-config-db --remote",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250601.0",
+    "typescript": "^5.8.3",
+    "wrangler": "^4.20.0"
+  }
+}
