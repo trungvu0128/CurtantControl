@@ -1,20 +1,15 @@
 import { DurableObject } from 'cloudflare:workers';
-import { SqliteStoreRepository } from './db';
+import { SqliteCatalogRepository } from './db';
 import { STOCK_IMAGES } from './defaults';
 import {
-  exportColorsJson,
+  exportCatalogBundle,
+  exportColorsCatalogJson,
   exportRazr2OptionsJson,
-  exportRazr3PatchJson,
-  exportRazrPatchJson,
-  exportStoreBundle,
 } from './exporters';
-import type { Env, RazrType } from './types';
+import type { CatalogSection, Env } from './types';
 import {
-  isValidSlug,
-  normalizeSlug,
-  validateRazr1,
-  validateRazr2,
-  validateRazr3,
+  validateColorsCatalog,
+  validateRazr2Options,
 } from './validation';
 
 const ALLOWED_IMAGE_TYPES: Record<string, string> = {
@@ -29,7 +24,7 @@ function corsHeaders(): Record<string, string> {
   return {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Store-Key',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Sync-Key, X-Store-Key',
   };
 }
 
@@ -70,20 +65,22 @@ function isAdminAuthorized(request: Request, env: Env): boolean {
   return token !== null && timingSafeEqual(token, configured);
 }
 
-function canReadStoreExport(request: Request, env: Env, storeApiKey: string, url: URL): boolean {
-  if (env.ALLOW_PUBLIC_STORE_READ === 'true') return true;
+function canReadCatalogExport(request: Request, env: Env, syncKey: string, url: URL): boolean {
+  if (env.ALLOW_PUBLIC_READ === 'true' || env.ALLOW_PUBLIC_STORE_READ === 'true') return true;
   if (isAdminAuthorized(request, env)) return true;
-  const headerKey = request.headers.get('X-Store-Key')?.trim() || url.searchParams.get('key')?.trim();
-  if (headerKey && timingSafeEqual(headerKey, storeApiKey)) return true;
-  return false;
+  const headerKey =
+    request.headers.get('X-Sync-Key')?.trim() ||
+    request.headers.get('X-Store-Key')?.trim() ||
+    url.searchParams.get('key')?.trim();
+  return headerKey !== undefined && headerKey.length > 0 && timingSafeEqual(headerKey, syncKey);
 }
 
 export class RazrConfigHub extends DurableObject<Env> {
-  private readonly repo: SqliteStoreRepository;
+  private readonly repo: SqliteCatalogRepository;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    this.repo = new SqliteStoreRepository(ctx.storage.sql);
+    this.repo = new SqliteCatalogRepository(ctx.storage.sql);
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -95,17 +92,17 @@ export class RazrConfigHub extends DurableObject<Env> {
       if (path === '/api/health' && request.method === 'GET') {
         return jsonResponse({
           ok: true,
-          app: this.env.APP_NAME ?? '123Click · Razr Config Hub',
+          app: this.env.APP_NAME ?? '123Click · Razr JSON Hub',
+          mode: 'catalog-only',
           storage: 'durable-object-sqlite',
           authRequired: Boolean(this.env.ADMIN_TOKEN?.trim()),
           authorized: isAdminAuthorized(request, this.env),
-          publicStoreRead: this.env.ALLOW_PUBLIC_STORE_READ === 'true',
-          hasR2: false,
+          publicRead: this.env.ALLOW_PUBLIC_READ === 'true' || this.env.ALLOW_PUBLIC_STORE_READ === 'true',
           timestamp: new Date().toISOString(),
         });
       }
 
-      // Serve uploaded images from SQLite BLOB storage (public read for booth preview)
+      // Serve uploaded images from SQLite BLOB storage
       const mediaReadMatch = path.match(/^\/api\/media\/([^/]+)$/);
       if (mediaReadMatch && request.method === 'GET') {
         const key = decodeURIComponent(mediaReadMatch[1]);
@@ -127,42 +124,51 @@ export class RazrConfigHub extends DurableObject<Env> {
         return jsonResponse({ images: STOCK_IMAGES });
       }
 
-      // Raspberry Pi export endpoints (authorized via admin token OR per-store X-Store-Key)
-      const exportMatch = path.match(
-        /^\/api\/stores\/([^/]+)\/(bundle|export\/(colors\.json|razr2-options\.json|razr\.json|razr3\.json))$/
-      );
+      // Raspberry Pi / app export endpoints (authorized via X-Sync-Key or ADMIN_TOKEN)
+      const exportMatch = path.match(/^\/api\/catalog\/(bundle|export\/(colors\.json|razr2-options\.json))$/);
       if (exportMatch && request.method === 'GET') {
-        const slug = decodeURIComponent(exportMatch[1]);
-        const store = this.repo.getStoreBySlug(slug);
-        if (!store) return errorResponse(`Không tìm thấy store "${slug}".`, 404);
-        if (!canReadStoreExport(request, this.env, store.apiKey, url)) {
-          return errorResponse('Thiếu quyền truy cập. Truyền header X-Store-Key hoặc ADMIN_TOKEN.', 401);
+        const catalog = this.repo.getCatalog();
+        if (!canReadCatalogExport(request, this.env, catalog.syncKey, url)) {
+          return errorResponse('Thiếu quyền truy cập. Truyền header X-Sync-Key hoặc ADMIN_TOKEN.', 401);
         }
         const origin = url.origin;
-        if (exportMatch[2] === 'bundle') {
-          return jsonResponse(exportStoreBundle(store, origin));
+        if (exportMatch[1] === 'bundle') {
+          return jsonResponse(exportCatalogBundle(catalog, origin));
         }
-        const filename = exportMatch[3];
-        const etag = `"${store.slug}-v${store.version}-${filename}"`;
+        const filename = exportMatch[2];
+        const etag = `"catalog-v${catalog.version}-${filename}"`;
         if (request.headers.get('If-None-Match') === etag) {
           return new Response(null, { status: 304, headers: { ETag: etag, ...corsHeaders() } });
         }
         const headers = { ETag: etag, 'Content-Disposition': `inline; filename="${filename}"` };
         if (filename === 'colors.json') {
-          return jsonResponse(exportColorsJson(store.configs.razr1, store.configs.razr3, origin), 200, headers);
+          return jsonResponse(exportColorsCatalogJson(catalog.colors, origin), 200, headers);
         }
-        if (filename === 'razr2-options.json') {
-          return jsonResponse(exportRazr2OptionsJson(store.configs.razr2, origin), 200, headers);
-        }
-        if (filename === 'razr.json') {
-          return jsonResponse(exportRazrPatchJson(store.configs.razr2), 200, headers);
-        }
-        return jsonResponse(exportRazr3PatchJson(store.configs.razr3), 200, headers);
+        return jsonResponse(exportRazr2OptionsJson(catalog.razr2Options, origin), 200, headers);
       }
 
       // All management routes below require ADMIN_TOKEN when configured
       if (!isAdminAuthorized(request, this.env)) {
         return errorResponse('Chưa đăng nhập hoặc ADMIN_TOKEN không đúng.', 401);
+      }
+
+      // Global catalog read & section update
+      if (path === '/api/catalog' && request.method === 'GET') {
+        return jsonResponse({ catalog: this.repo.getCatalog() });
+      }
+
+      if (path === '/api/catalog/rotate-key' && request.method === 'POST') {
+        return jsonResponse({ catalog: this.repo.rotateSyncKey() });
+      }
+
+      const sectionMatch = path.match(/^\/api\/catalog\/(colors|razr2)$/);
+      if (sectionMatch && (request.method === 'PUT' || request.method === 'PATCH')) {
+        const section = sectionMatch[1] as CatalogSection;
+        const body = await request.json();
+        const validated =
+          section === 'colors' ? validateColorsCatalog(body) : validateRazr2Options(body);
+        const catalog = this.repo.saveSection(section, validated);
+        return jsonResponse({ catalog, saved: section });
       }
 
       // Media library management
@@ -214,76 +220,6 @@ export class RazrConfigHub extends DurableObject<Env> {
         const id = decodeURIComponent(mediaDeleteMatch[1]);
         if (!this.repo.deleteMedia(id)) return errorResponse('Không tìm thấy hình ảnh để xóa.', 404);
         return jsonResponse({ deleted: true, id });
-      }
-
-      // Stores collection
-      if (path === '/api/stores' && request.method === 'GET') {
-        return jsonResponse({ stores: this.repo.listStores() });
-      }
-
-      if (path === '/api/stores' && request.method === 'POST') {
-        const body = (await request.json()) as Record<string, unknown>;
-        const name = typeof body.name === 'string' ? body.name.trim() : '';
-        if (!name || name.length > 60) return errorResponse('Tên store phải từ 1–60 ký tự.', 400);
-        const rawSlug = typeof body.slug === 'string' && body.slug.trim() ? body.slug : name;
-        const slug = normalizeSlug(rawSlug);
-        if (!isValidSlug(slug)) {
-          return errorResponse('Slug store không hợp lệ (3–48 ký tự, chữ thường, số và dấu -).', 400);
-        }
-        const created = this.repo.createStore({
-          slug,
-          name,
-          location: typeof body.location === 'string' ? body.location : '',
-          notes: typeof body.notes === 'string' ? body.notes : '',
-          cloneFromSlug: typeof body.cloneFromSlug === 'string' && body.cloneFromSlug.trim()
-            ? body.cloneFromSlug.trim()
-            : undefined,
-        });
-        return jsonResponse({ store: created }, 201);
-      }
-
-      // Individual store CRUD
-      const storeMatch = path.match(/^\/api\/stores\/([^/]+)$/);
-      if (storeMatch) {
-        const slug = decodeURIComponent(storeMatch[1]);
-        if (request.method === 'GET') {
-          const store = this.repo.getStoreBySlug(slug);
-          if (!store) return errorResponse(`Không tìm thấy store "${slug}".`, 404);
-          return jsonResponse({ store });
-        }
-        if (request.method === 'PATCH' || request.method === 'PUT') {
-          const body = (await request.json()) as Record<string, unknown>;
-          const updated = this.repo.updateStoreMeta(slug, {
-            name: typeof body.name === 'string' ? body.name : undefined,
-            location: typeof body.location === 'string' ? body.location : undefined,
-            notes: typeof body.notes === 'string' ? body.notes : undefined,
-            isActive: typeof body.isActive === 'boolean' ? body.isActive : undefined,
-            rotateApiKey: body.rotateApiKey === true,
-          });
-          if (!updated) return errorResponse(`Không tìm thấy store "${slug}".`, 404);
-          return jsonResponse({ store: updated });
-        }
-        if (request.method === 'DELETE') {
-          if (!this.repo.deleteStore(slug)) return errorResponse(`Không tìm thấy store "${slug}".`, 404);
-          return jsonResponse({ deleted: true, slug });
-        }
-      }
-
-      // Per-store Razr I / II / 3 config update
-      const configMatch = path.match(/^\/api\/stores\/([^/]+)\/configs\/(razr1|razr2|razr3)$/);
-      if (configMatch && (request.method === 'PUT' || request.method === 'PATCH')) {
-        const slug = decodeURIComponent(configMatch[1]);
-        const razrType = configMatch[2] as RazrType;
-        const body = await request.json();
-        const validated =
-          razrType === 'razr1'
-            ? validateRazr1(body)
-            : razrType === 'razr2'
-              ? validateRazr2(body)
-              : validateRazr3(body);
-        const updated = this.repo.saveStoreConfig(slug, razrType, validated);
-        if (!updated) return errorResponse(`Không tìm thấy store "${slug}".`, 404);
-        return jsonResponse({ store: updated, saved: razrType });
       }
 
       return errorResponse('API endpoint không tồn tại.', 404);

@@ -5,10 +5,10 @@
    <Border Width="660" Background="{DynamicResource PanelBrush}" CornerRadius="24" Padding="28">
     <StackPanel Spacing="16">
      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-      <TextBlock Text="Updates &amp; Cloud Sync" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+      <TextBlock Text="Updates &amp; JSON Sync" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
        <Button Content="App updates" Command="{Binding ShowAppUpdatesTabCommand}" Padding="14,10" CornerRadius="10"/>
-       <Button Content="Store config sync" Command="{Binding ShowCloudSyncTabCommand}" Padding="14,10" CornerRadius="10"/>
+       <Button Content="JSON sync" Command="{Binding ShowCloudSyncTabCommand}" Padding="14,10" CornerRadius="10"/>
       </StackPanel>
      </Grid>
 
@@ -31,22 +31,16 @@
      </StackPanel>
 
      <StackPanel Spacing="12" IsVisible="{Binding IsCloudSyncTabActive}">
-      <TextBlock Text="Pull Razr I, II, and 3 names, colors, and preview images from your Cloudflare Workers store. Hardware pins and motor calibration are preserved." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="13"/>
+      <TextBlock Text="Pull color and Razr II option lists (colors.json, razr2-options.json) from Cloudflare Workers. Local slot/room assignments, relay pins, and motor calibration stay untouched." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="13"/>
       <StackPanel Spacing="4">
        <TextBlock Text="Worker URL" FontSize="13" Foreground="{DynamicResource MutedBrush}"/>
        <TextBox Text="{Binding CloudWorkerUrl, Mode=TwoWay}" PlaceholderText="https://razr-config-hub.trungvu0128.workers.dev" CornerRadius="10"/>
       </StackPanel>
-      <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-       <StackPanel Spacing="4">
-        <TextBlock Text="Store slug" FontSize="13" Foreground="{DynamicResource MutedBrush}"/>
-        <TextBox Text="{Binding CloudStoreSlug, Mode=TwoWay}" PlaceholderText="q1-nguyen-hue" CornerRadius="10"/>
-       </StackPanel>
-       <StackPanel Grid.Column="1" Spacing="4">
-        <TextBlock Text="Store API Key (X-Store-Key)" FontSize="13" Foreground="{DynamicResource MutedBrush}"/>
-        <TextBox Text="{Binding CloudStoreApiKey, Mode=TwoWay}" PasswordChar="•" PlaceholderText="rk_..." CornerRadius="10"/>
-       </StackPanel>
-      </Grid>
-      <CheckBox Content="Auto sync store config on startup" IsChecked="{Binding CloudAutoSyncOnStartup, Mode=TwoWay}" Foreground="{DynamicResource TextBrush}"/>
+      <StackPanel Spacing="4">
+       <TextBlock Text="Sync API Key (X-Sync-Key)" FontSize="13" Foreground="{DynamicResource MutedBrush}"/>
+       <TextBox Text="{Binding CloudApiKey, Mode=TwoWay}" PasswordChar="•" PlaceholderText="rk_..." CornerRadius="10"/>
+      </StackPanel>
+      <CheckBox Content="Auto sync JSON options on startup" IsChecked="{Binding CloudAutoSyncOnStartup, Mode=TwoWay}" Foreground="{DynamicResource TextBrush}"/>
       <TextBlock Text="{Binding CloudSyncStatus}" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource AccentTextBrush}"/>
       <ProgressBar IsVisible="{Binding IsSyncingCloud}" IsIndeterminate="True" Height="5"/>
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">

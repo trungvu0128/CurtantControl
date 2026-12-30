@@ -2102,7 +2102,7 @@ await Check("shutdown releases relays despite stuck camera discovery and cancell
 await UpdateChecks.Run(Check, Assert);
 await Razr3Checks.Run(Check, Assert);
 WifiChecks.Run();
-await Check("CloudConfigSyncService pulls bundle, localizes images, and preserves hardware settings", async () =>
+await Check("CloudConfigSyncService merges catalog options, localizes images, and preserves device assignments", async () =>
 {
     var temp = Directory.CreateTempSubdirectory("curtant-cloud-sync-").FullName;
     try
@@ -2111,46 +2111,48 @@ await Check("CloudConfigSyncService pulls bundle, localizes images, and preserve
         var paletteStore = new CurtainPaletteStore(palettePath);
         paletteStore.Save(new CurtainPalette
         {
+            Colors =
+            [
+                new CurtainColorPreset("white", "Local White", "#FFFFFF"),
+                new CurtainColorPreset("pink", "Local Pink", "#D989AE"),
+                new CurtainColorPreset("blue", "Local Blue", "#60BCD5"),
+                new CurtainColorPreset("green", "Local Green", "#42AD6A"),
+                new CurtainColorPreset("legacy-keep", "Legacy Assigned", "#123456")
+            ],
+            FixedBackground = "white",
+            Slots = ["pink", "blue", "green", "legacy-keep"],
             RelayOrderFrontToBack = [4, 3, 2, 1],
             ReverseRelayAssignments = true
         });
-        var razrStore = new MemoryRazrStore
-        {
-            Value = new() { Model = RazrModel.RazrII, Position1Angle = 52, Position2Angle = 148, SettleSeconds = 4.5, SimulateMotor = false, CalibrationConfirmed = true }
-        };
         var razr3Store = new MemoryRazr3Store
         {
-            Value = new() { OutsideAngle = 72, RoomAngle = 175, Simulate = false, CalibrationConfirmed = true }
+            Value = new() { FixedColor = "white", M1Color = "blue", M2Color = "green", M3Color = "legacy-keep", M4Color = "pink", OutsideAngle = 72, RoomAngle = 175, Simulate = false, CalibrationConfirmed = true }
         };
         var fakePng = new byte[] { 137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 1 };
-        var requestedHeaders = new List<(string Uri, string? UserAgent, string? StoreKey)>();
+        var requestedHeaders = new List<(string Uri, string? UserAgent, string? SyncKey)>();
         var handler = new DelegateHttpHandler(req =>
         {
             requestedHeaders.Add((req.RequestUri!.ToString(), req.Headers.UserAgent.ToString(),
-                req.Headers.TryGetValues("X-Store-Key", out var k) ? k.Single() : null));
-            if (req.RequestUri.AbsolutePath == "/api/stores/q1-test/bundle")
+                req.Headers.TryGetValues("X-Sync-Key", out var k) ? k.Single() : null));
+            if (req.RequestUri.AbsolutePath == "/api/catalog/bundle")
             {
                 var bundle = """
                 {
-                  "store": { "slug": "q1-test", "name": "123Click Test", "version": 4 },
+                  "catalog": { "version": 7 },
                   "piFiles": {
                     "colors.json": {
                       "Colors": [
                         { "Key": "white", "Name": "Trắng Studio", "Color": "#FFFFFF", "PreviewImage": "https://razr-config-hub.trungvu0128.workers.dev/api/media/abc123.png" },
                         { "Key": "ruby", "Name": "Đỏ Ruby", "Color": "#C81E2B", "PreviewImage": "https://razr-config-hub.trungvu0128.workers.dev/api/media/abc123.png" },
+                        { "Key": "pink", "Name": "Pink Cloud", "Color": "#D989AE" },
                         { "Key": "blue", "Name": "Sky Blue", "Color": "#60BCD5" },
-                        { "Key": "green", "Name": "Green", "Color": "#42AD6A" },
-                        { "Key": "purple", "Name": "Purple", "Color": "#9580D5" }
-                      ],
-                      "FixedBackground": "white",
-                      "Slots": ["ruby", "blue", "green", "purple"]
+                        { "Key": "green", "Name": "Green", "Color": "#42AD6A" }
+                      ]
                     },
                     "razr2-options.json": [
                       { "Name": "PS Pass I", "Color": "#C81E2B", "PreviewImage": "https://razr-config-hub.trungvu0128.workers.dev/api/media/abc123.png" },
                       { "Name": "Miller", "Color": "silver", "PreviewImage": "avares://CurtantControl/Assets/RazrII/miller.jpg" }
-                    ],
-                    "razr.json": { "Position1Name": "PS Pass I", "Position2Name": "Miller" },
-                    "razr3.json": { "FixedColor": "white", "M1Color": "ruby", "M2Color": "blue", "M3Color": "green", "M4Color": "purple" }
+                    ]
                   }
                 }
                 """;
@@ -2170,26 +2172,29 @@ await Check("CloudConfigSyncService pulls bundle, localizes images, and preserve
         });
 
         using var http = new HttpClient(handler);
-        var service = new CloudConfigSyncService(http, Path.Combine(temp, "cloud-sync.json"), temp, paletteStore, razrStore, razr3Store);
+        var service = new CloudConfigSyncService(http, Path.Combine(temp, "cloud-sync.json"), temp, paletteStore, razr3Store);
         var syncSettings = new CloudSyncSettings
         {
             WorkerUrl = "https://razr-config-hub.trungvu0128.workers.dev",
-            StoreSlug = "q1-test",
-            StoreApiKey = "rk_secret123",
+            ApiKey = "rk_secret123",
             AutoSyncOnStartup = true
         };
         service.SaveSettings(syncSettings);
-        Assert(service.LoadSettings().StoreSlug == "q1-test", "Cloud settings did not round-trip.");
+        Assert(service.LoadSettings().ApiKey == "rk_secret123", "Cloud settings did not round-trip.");
 
         var result = await service.SyncAsync(syncSettings, CancellationToken.None);
-        Assert(result.StoreVersion == 4 && result.PaletteCount == 5 && result.Razr2OptionCount == 2 && result.DownloadedImages == 1,
+        Assert(result.CatalogVersion == 7 && result.PaletteCount == 6 && result.Razr2OptionCount == 2 && result.DownloadedImages == 1,
             "Unexpected cloud sync result counts.");
-        Assert(requestedHeaders[0].StoreKey == "rk_secret123" && (requestedHeaders[0].UserAgent?.Contains("CurtantControl") ?? false),
-            "Missing X-Store-Key or User-Agent header.");
+        Assert(requestedHeaders[0].SyncKey == "rk_secret123" && (requestedHeaders[0].UserAgent?.Contains("CurtantControl") ?? false),
+            "Missing X-Sync-Key or User-Agent header.");
 
         var savedPalette = paletteStore.Load();
         Assert(savedPalette.RelayOrderFrontToBack is [4, 3, 2, 1] && savedPalette.ReverseRelayAssignments,
             "Cloud sync overwrote relay order or reverse assignment.");
+        Assert(savedPalette.FixedBackground == "white" && savedPalette.Slots is ["pink", "blue", "green", "legacy-keep"],
+            "Cloud sync overwrote local slot assignments.");
+        Assert(savedPalette.Colors.Any(c => c.Key == "legacy-keep"),
+            "Locally-assigned color removed on cloud was not preserved.");
         Assert(savedPalette.Colors.Single(c => c.Key == "ruby").PreviewImage == "Backgrounds/cloud/abc123.png",
             "Remote preview image was not rewritten to local relative path.");
         Assert(File.ReadAllBytes(Path.Combine(temp, "Backgrounds", "cloud", "abc123.png")).SequenceEqual(fakePng),
@@ -2198,11 +2203,8 @@ await Check("CloudConfigSyncService pulls bundle, localizes images, and preserve
         var savedOptions = CameraPositionNameCatalog.LoadOptions(Path.Combine(temp, "razr2-options.json"));
         Assert(savedOptions.Any(o => o.Name == "PS Pass I" && o.PreviewImage == "Backgrounds/cloud/abc123.png"),
             "Razr II options were not localized.");
-        Assert(razrStore.Value.Position1Name == "PS Pass I" && razrStore.Value.Position2Name == "Miller"
-            && razrStore.Value.Position1Angle == 52 && razrStore.Value.Position2Angle == 148 && !razrStore.Value.SimulateMotor,
-            "Cloud sync overwrote Razr II motor calibration.");
-        Assert(razr3Store.Value.M1Color == "ruby" && razr3Store.Value.OutsideAngle == 72 && !razr3Store.Value.Simulate,
-            "Cloud sync overwrote Razr 3 motor angles or simulation flag.");
+        Assert(razr3Store.Value.M3Color == "legacy-keep" && razr3Store.Value.OutsideAngle == 72 && !razr3Store.Value.Simulate,
+            "Cloud sync mutated Razr 3 store.");
     }
     finally { Directory.Delete(temp, recursive: true); }
 });
@@ -2215,18 +2217,15 @@ await Check("CloudConfigSyncService keeps existing local files intact on HTTP fa
         var paletteStore = new CurtainPaletteStore(Path.Combine(temp, "colors.json"));
         var original = new CurtainPalette();
         paletteStore.Save(original);
-        var razrStore = new MemoryRazrStore { Value = new() { Position1Name = "Black Hole", Position2Name = "Miller" } };
         var razr3Store = new MemoryRazr3Store { Value = new() { M1Color = "blue" } };
         using var http = new HttpClient(new DelegateHttpHandler(_ => Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.Unauthorized))));
-        var service = new CloudConfigSyncService(http, Path.Combine(temp, "cloud-sync.json"), temp, paletteStore, razrStore, razr3Store);
+        var service = new CloudConfigSyncService(http, Path.Combine(temp, "cloud-sync.json"), temp, paletteStore, razr3Store);
         await Throws<InvalidDataException>(() => service.SyncAsync(new()
         {
             WorkerUrl = "https://razr-config-hub.trungvu0128.workers.dev",
-            StoreSlug = "q1-test",
-            StoreApiKey = "rk_bad"
+            ApiKey = "rk_bad"
         }, CancellationToken.None));
-        Assert(razrStore.Value.Position1Name == "Black Hole" && razr3Store.Value.M1Color == "blue",
-            "Failed cloud sync mutated local stores.");
+        Assert(razr3Store.Value.M1Color == "blue", "Failed cloud sync mutated local stores.");
     }
     finally { Directory.Delete(temp, recursive: true); }
 });

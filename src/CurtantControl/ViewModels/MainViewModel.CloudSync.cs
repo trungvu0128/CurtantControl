@@ -18,10 +18,9 @@ public partial class MainViewModel
     [ObservableProperty] public partial bool IsCloudSyncTabActive { get; set; }
     [ObservableProperty] public partial bool IsSyncingCloud { get; set; }
     [ObservableProperty] public partial string CloudWorkerUrl { get; set; } = CloudSyncSettings.DefaultWorkerUrl;
-    [ObservableProperty] public partial string CloudStoreSlug { get; set; } = "";
-    [ObservableProperty] public partial string CloudStoreApiKey { get; set; } = "";
+    [ObservableProperty] public partial string CloudApiKey { get; set; } = "";
     [ObservableProperty] public partial bool CloudAutoSyncOnStartup { get; set; }
-    [ObservableProperty] public partial string CloudSyncStatus { get; set; } = "Enter your store slug and API key from Razr Config Hub.";
+    [ObservableProperty] public partial string CloudSyncStatus { get; set; } = "Enter the sync API key from Razr JSON Hub.";
 
     public bool IsAppUpdatesTabActive => !IsCloudSyncTabActive;
     public bool CanSyncCloud => Mode == ApplicationMode.Developer && !IsSyncingCloud && !IsMoving && !_disposed;
@@ -36,11 +35,10 @@ public partial class MainViewModel
         {
             var settings = _cloudSync.LoadSettings();
             CloudWorkerUrl = settings.WorkerUrl;
-            CloudStoreSlug = settings.StoreSlug;
-            CloudStoreApiKey = settings.StoreApiKey;
+            CloudApiKey = settings.ApiKey;
             CloudAutoSyncOnStartup = settings.AutoSyncOnStartup;
             if (settings.IsConfigured)
-                CloudSyncStatus = $"Configured for store '{settings.StoreSlug}'.";
+                CloudSyncStatus = "JSON sync configured. Local slot and room assignments are preserved.";
         }
         catch (Exception error)
         {
@@ -58,7 +56,7 @@ public partial class MainViewModel
         try
         {
             _cloudSync.SaveSettings(BuildCloudSettings());
-            CloudSyncStatus = "Cloud sync settings saved.";
+            CloudSyncStatus = "JSON sync settings saved.";
         }
         catch (Exception error)
         {
@@ -97,21 +95,21 @@ public partial class MainViewModel
     {
         if (_disposed || IsSyncingCloud) return;
         IsSyncingCloud = true;
-        CloudSyncStatus = "Syncing from Cloudflare Workers…";
+        CloudSyncStatus = "Syncing JSON options from Cloudflare Workers…";
         _cloudSyncCancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         try
         {
             var result = await _cloudSync.SyncAsync(settings, _cloudSyncCancellation.Token);
             if (_disposed) return;
             ReloadSyncedPresentation();
-            CloudSyncStatus = $"Synced {result.StoreName} (v{result.StoreVersion}) · {result.PaletteCount} colors · {result.Razr2OptionCount} Razr II options · {result.DownloadedImages} new image(s).";
+            CloudSyncStatus = $"Synced v{result.CatalogVersion} · {result.PaletteCount} color(s) · {result.Razr2OptionCount} Razr II option(s) · {result.DownloadedImages} new image(s).";
             AddLog(CloudSyncStatus);
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
         catch (Exception error)
         {
             CloudSyncStatus = $"Sync failed: {error.Message}";
-            AddLog($"Cloud sync failed{(automatic ? " at startup" : "")}: {error.Message}");
+            AddLog($"JSON sync failed{(automatic ? " at startup" : "")}: {error.Message}");
         }
         finally
         {
@@ -123,7 +121,7 @@ public partial class MainViewModel
 
     private void ReloadSyncedPresentation()
     {
-        // Reload Razr I palette (preserving active relay order and statuses).
+        // Reload Razr I palette (local FixedBackground, Slots, relay order stay untouched).
         _palette = _paletteStore.Load();
         _palette.Validate();
         var fixedPreset = _palette.GetFixedBackground();
@@ -140,23 +138,11 @@ public partial class MainViewModel
         }
         OnPropertyChanged(nameof(SelectionColor));
 
-        // Reload Razr II catalog and position names without touching motor calibration.
+        // Reload Razr II options catalog (local Position1Name/Position2Name and motor calibration stay untouched).
         ReloadCameraNames();
-        var latestRazr = _razrStore.Load();
-        _razr.Position1Name = latestRazr.Position1Name;
-        _razr.Position2Name = latestRazr.Position2Name;
         RebuildCameraPositions();
 
-        // Reload Razr 3 backdrop keys without touching motor angles or simulation.
-        var latestR3 = _razr3Store.Load();
-        _razr3 = _razr3 with
-        {
-            FixedColor = latestR3.FixedColor,
-            M1Color = latestR3.M1Color,
-            M2Color = latestR3.M2Color,
-            M3Color = latestR3.M3Color,
-            M4Color = latestR3.M4Color
-        };
+        // Refresh Razr 3 colors/names/images using existing local backdrop keys.
         OnPropertyChanged(nameof(Razr3Colors));
         RebuildRazr3Backgrounds();
     }
@@ -164,8 +150,7 @@ public partial class MainViewModel
     private CloudSyncSettings BuildCloudSettings() => new()
     {
         WorkerUrl = CloudWorkerUrl.Trim().TrimEnd('/'),
-        StoreSlug = CloudStoreSlug.Trim().ToLowerInvariant(),
-        StoreApiKey = CloudStoreApiKey.Trim(),
+        ApiKey = CloudApiKey.Trim(),
         AutoSyncOnStartup = CloudAutoSyncOnStartup
     };
 }

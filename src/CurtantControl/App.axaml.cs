@@ -35,7 +35,7 @@ public partial class App : Application
                     razr3Store: razr3Store,
                     cameraButtonSelectionStore: new CameraButtonSelectionStore(), switchPinStore: new SwitchPinStore(), updateService: new GitHubAppUpdates(),
                     wifiService: new LinuxWifiService(),
-                    cloudSyncService: new CloudConfigSyncService(paletteStore: paletteStore, razrStore: razrStore, razr3Store: razr3Store));
+                    cloudSyncService: new CloudConfigSyncService(paletteStore: paletteStore, razr3Store: razr3Store));
             }
             catch (Exception error)
             {

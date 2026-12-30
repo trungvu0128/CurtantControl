@@ -1,11 +1,7 @@
 import type {
   PaletteColor,
-  Razr1Config,
-  Razr2Config,
   Razr2Option,
-  Razr3Config,
   StockImage,
-  StoreConfigs,
 } from './types';
 
 export const DEFAULT_PALETTE: PaletteColor[] = [
@@ -105,33 +101,9 @@ export const STOCK_IMAGES: StockImage[] = [
   })),
 ];
 
-export function cloneDefaults(): StoreConfigs {
-  const razr1: Razr1Config = {
-    fixedBackgroundKey: 'white',
-    slots: ['pink', 'blue', 'green', 'purple'],
-    palette: DEFAULT_PALETTE.map((c) => ({ ...c })),
+export function cloneDefaultCatalog(): { colors: PaletteColor[]; razr2Options: Razr2Option[] } {
+  return {
+    colors: DEFAULT_PALETTE.map((c) => ({ ...c })),
+    razr2Options: DEFAULT_RAZR2_OPTIONS.map((o) => ({ ...o })),
   };
-
-  const razr2: Razr2Config = {
-    position1Name: 'Black Hole',
-    position2Name: 'Miller',
-    options: DEFAULT_RAZR2_OPTIONS.map((o) => ({ ...o })),
-  };
-
-  const razr3: Razr3Config = {
-    backdrops: [
-      { slot: 'fixed', label: 'Fixed (ID 0)', key: 'white', name: 'White', color: '#F2F2F2', previewImage: '/stock/white.webp', piPath: 'Backgrounds/white.png' },
-      { slot: 'm1', label: 'M1 · R1/R2', key: 'blue', name: 'Sky Blue', color: '#60BCD5', previewImage: '/stock/blue.webp', piPath: 'Backgrounds/blue.png' },
-      { slot: 'm2', label: 'M2 · R3/R4', key: 'green', name: 'Green', color: '#42AD6A', previewImage: '/stock/green.webp', piPath: 'Backgrounds/green.png' },
-      { slot: 'm3', label: 'M3 · R5/R6', key: 'purple', name: 'Purple', color: '#9580D5', previewImage: '/stock/purple.webp', piPath: 'Backgrounds/purple.png' },
-      { slot: 'm4', label: 'M4 · R7/R8', key: 'gray', name: 'Gray', color: '#85858C', previewImage: '/stock/gray.webp', piPath: 'Backgrounds/gray.png' },
-    ],
-    outside: {
-      name: 'Open landscape',
-      color: '#315F72',
-      previewImage: null,
-    },
-  };
-
-  return { razr1, razr2, razr3 };
 }

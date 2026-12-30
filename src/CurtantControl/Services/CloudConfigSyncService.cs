@@ -14,19 +14,16 @@ public sealed record CloudSyncSettings
 {
     public const string DefaultWorkerUrl = "https://razr-config-hub.trungvu0128.workers.dev";
     public string WorkerUrl { get; set; } = DefaultWorkerUrl;
-    public string StoreSlug { get; set; } = "";
-    public string StoreApiKey { get; set; } = "";
+    public string ApiKey { get; set; } = "";
     public bool AutoSyncOnStartup { get; set; }
 
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(WorkerUrl) &&
-        !string.IsNullOrWhiteSpace(StoreSlug) &&
-        !string.IsNullOrWhiteSpace(StoreApiKey);
+        !string.IsNullOrWhiteSpace(ApiKey);
 }
 
 public sealed record CloudSyncResult(
-    string StoreName,
-    int StoreVersion,
+    int CatalogVersion,
     int PaletteCount,
     int Razr2OptionCount,
     int DownloadedImages);
@@ -51,7 +48,6 @@ public sealed class CloudConfigSyncService : ICloudConfigSyncService
 {
     private const int MaxImageBytes = 3 * 1024 * 1024;
     private const int MaxBundleBytes = 2 * 1024 * 1024;
-    private static readonly Regex SafeSlug = new("^[a-z0-9][a-z0-9-]{1,46}[a-z0-9]$", RegexOptions.Compiled);
     private static readonly Regex SafeMediaFile = new("^[a-zA-Z0-9._-]+$", RegexOptions.Compiled);
 
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -64,36 +60,41 @@ public sealed class CloudConfigSyncService : ICloudConfigSyncService
     private readonly string _settingsPath;
     private readonly string _appDirectory;
     private readonly ICurtainPaletteStore _paletteStore;
-    private readonly IRazrConfigurationStore _razrStore;
     private readonly IRazr3ConfigurationStore _razr3Store;
-    private readonly bool _ownsHttp;
 
     public CloudConfigSyncService(
         HttpClient? httpClient = null,
         string? settingsPath = null,
         string? appDirectory = null,
         ICurtainPaletteStore? paletteStore = null,
-        IRazrConfigurationStore? razrStore = null,
         IRazr3ConfigurationStore? razr3Store = null)
     {
-        _ownsHttp = httpClient is null;
         _http = httpClient ?? new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
         _settingsPath = settingsPath ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "CurtantControl", "cloud-sync.json");
         _appDirectory = appDirectory ?? AppContext.BaseDirectory;
         _paletteStore = paletteStore ?? new CurtainPaletteStore(Path.Combine(_appDirectory, "colors.json"));
-        _razrStore = razrStore ?? new RazrConfigurationStore();
         _razr3Store = razr3Store ?? new Razr3ConfigurationStore();
     }
 
     public CloudSyncSettings LoadSettings()
     {
         if (!File.Exists(_settingsPath)) return new CloudSyncSettings();
-        var loaded = JsonSerializer.Deserialize<CloudSyncSettings>(File.ReadAllText(_settingsPath), JsonOptions);
-        if (loaded is null) return new CloudSyncSettings();
-        if (string.IsNullOrWhiteSpace(loaded.WorkerUrl)) loaded.WorkerUrl = CloudSyncSettings.DefaultWorkerUrl;
-        return loaded;
+        var raw = File.ReadAllText(_settingsPath);
+        using var doc = JsonDocument.Parse(raw);
+        var root = doc.RootElement;
+        var workerUrl = TryGetString(root, "WorkerUrl") ?? CloudSyncSettings.DefaultWorkerUrl;
+        if (string.IsNullOrWhiteSpace(workerUrl)) workerUrl = CloudSyncSettings.DefaultWorkerUrl;
+        var apiKey = TryGetString(root, "ApiKey") ?? TryGetString(root, "StoreApiKey") ?? "";
+        var autoSync = root.TryGetProperty("AutoSyncOnStartup", out var autoElem) &&
+                       autoElem.ValueKind == JsonValueKind.True;
+        return new CloudSyncSettings
+        {
+            WorkerUrl = workerUrl,
+            ApiKey = apiKey,
+            AutoSyncOnStartup = autoSync
+        };
     }
 
     public void SaveSettings(CloudSyncSettings settings)
@@ -101,8 +102,7 @@ public sealed class CloudConfigSyncService : ICloudConfigSyncService
         var normalized = new CloudSyncSettings
         {
             WorkerUrl = settings.WorkerUrl.Trim().TrimEnd('/'),
-            StoreSlug = settings.StoreSlug.Trim().ToLowerInvariant(),
-            StoreApiKey = settings.StoreApiKey.Trim(),
+            ApiKey = settings.ApiKey.Trim(),
             AutoSyncOnStartup = settings.AutoSyncOnStartup
         };
         if (!string.IsNullOrEmpty(normalized.WorkerUrl)) ValidateWorkerUri(normalized.WorkerUrl);
@@ -112,58 +112,94 @@ public sealed class CloudConfigSyncService : ICloudConfigSyncService
     public async Task<CloudSyncResult> SyncAsync(CloudSyncSettings settings, CancellationToken cancellationToken)
     {
         var workerUrl = settings.WorkerUrl.Trim().TrimEnd('/');
-        var slug = settings.StoreSlug.Trim().ToLowerInvariant();
-        var apiKey = settings.StoreApiKey.Trim();
+        var apiKey = settings.ApiKey.Trim();
         var baseUri = ValidateWorkerUri(workerUrl);
-        if (!SafeSlug.IsMatch(slug))
-            throw new InvalidDataException("Store slug must contain lowercase letters, digits, and hyphens (3–48 chars).");
-        if (string.IsNullOrWhiteSpace(apiKey))
-            throw new InvalidDataException("Enter the store API key (X-Store-Key).");
 
-        var bundleUri = new Uri(baseUri, $"/api/stores/{Uri.EscapeDataString(slug)}/bundle");
+        var bundleUri = new Uri(baseUri, "/api/catalog/bundle");
         using var request = new HttpRequestMessage(HttpMethod.Get, bundleUri);
         request.Headers.UserAgent.ParseAdd("CurtantControl/1.0");
-        request.Headers.Add("X-Store-Key", apiKey);
+        if (!string.IsNullOrWhiteSpace(apiKey))
+            request.Headers.Add("X-Sync-Key", apiKey);
 
         using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
             .ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
-            throw new InvalidDataException($"Cloudflare returned HTTP {(int)response.StatusCode}. Check store slug and API key.");
+            throw new InvalidDataException($"Cloudflare returned HTTP {(int)response.StatusCode}. Check Worker URL and API key.");
 
         var rawBytes = await ReadBoundedAsync(response.Content, MaxBundleBytes, cancellationToken).ConfigureAwait(false);
         using var doc = JsonDocument.Parse(rawBytes);
         var root = doc.RootElement;
-        var storeElem = root.GetProperty("store");
-        var storeName = storeElem.GetProperty("name").GetString() ?? slug;
-        var storeVersion = storeElem.TryGetProperty("version", out var verElem) ? verElem.GetInt32() : 1;
+        var catalogVersion = root.TryGetProperty("catalog", out var catElem) &&
+                             catElem.TryGetProperty("version", out var verElem)
+            ? verElem.GetInt32()
+            : 1;
         var piFiles = root.GetProperty("piFiles");
-
         var downloadedImages = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        // 1. Parse & localize colors.json (Razr I + shared Razr 3 palette)
-        var incomingPalette = JsonSerializer.Deserialize<CurtainPalette>(
-            piFiles.GetProperty("colors.json").GetRawText(), JsonOptions)
-            ?? throw new InvalidDataException("Cloud bundle missing colors.json.");
-        incomingPalette.Validate();
+        // 1. Parse & localize incoming color options, merging into local colors.json.
+        // Local FixedBackground, Slots, RelayOrderFrontToBack, ReverseRelayAssignments stay untouched!
+        var colorsNode = piFiles.GetProperty("colors.json");
+        var incomingColors = JsonSerializer.Deserialize<CurtainColorPreset[]>(
+            colorsNode.GetProperty("Colors").GetRawText(), JsonOptions)
+            ?? throw new InvalidDataException("Cloud bundle missing colors.json Colors array.");
+        if (incomingColors.Length == 0)
+            throw new InvalidDataException("Cloud colors.json contains no color options.");
 
-        var existingPalette = SafeLoadExistingPalette();
-        incomingPalette.RelayOrderFrontToBack = existingPalette?.RelayOrderFrontToBack;
-        incomingPalette.ReverseRelayAssignments = existingPalette?.ReverseRelayAssignments ?? false;
-
-        var localizedColors = new List<CurtainColorPreset>(incomingPalette.Colors.Length);
-        foreach (var preset in incomingPalette.Colors)
+        var localizedColors = new List<CurtainColorPreset>(incomingColors.Length);
+        var incomingKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var preset in incomingColors)
         {
+            if (!incomingKeys.Add(preset.Key))
+                throw new InvalidDataException($"Duplicate color key '{preset.Key}' in cloud colors.json.");
             var localPath = await LocalizeImageAsync(baseUri, preset.PreviewImage, downloadedImages, cancellationToken)
                 .ConfigureAwait(false);
             localizedColors.Add(preset with { PreviewImage = localPath });
         }
-        incomingPalette.Colors = localizedColors.ToArray();
-        incomingPalette.Validate();
 
-        // 2. Parse & localize razr2-options.json
+        var existingPalette = SafeLoadExistingPalette() ?? new CurtainPalette();
+        var requiredLocalKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            existingPalette.FixedBackground
+        };
+        if (existingPalette.Slots is not null)
+        {
+            foreach (var s in existingPalette.Slots) requiredLocalKeys.Add(s);
+        }
+        try
+        {
+            foreach (var k in _razr3Store.Load().GetColorKeys()) requiredLocalKeys.Add(k);
+        }
+        catch (Exception)
+        {
+            // Keep syncing colors even if razr3.json cannot be read.
+        }
+
+        // Preserve any locally-assigned color entry that was removed on the cloud so local slots remain valid.
+        foreach (var existing in existingPalette.Colors)
+        {
+            if (requiredLocalKeys.Contains(existing.Key) && !incomingKeys.Contains(existing.Key))
+            {
+                localizedColors.Add(existing);
+            }
+        }
+
+        var mergedPalette = new CurtainPalette
+        {
+            Colors = localizedColors.ToArray(),
+            FixedBackground = existingPalette.FixedBackground,
+            Slots = existingPalette.Slots ?? new CurtainPalette().Slots,
+            RelayOrderFrontToBack = existingPalette.RelayOrderFrontToBack,
+            ReverseRelayAssignments = existingPalette.ReverseRelayAssignments
+        };
+        mergedPalette.Validate();
+
+        // 2. Parse & localize razr2-options.json (never overwrite razr.json Position1/Position2 or motor calibration!)
         var incomingOptions = JsonSerializer.Deserialize<CameraNameColor[]>(
             piFiles.GetProperty("razr2-options.json").GetRawText(), JsonOptions)
             ?? throw new InvalidDataException("Cloud bundle missing razr2-options.json.");
+        if (incomingOptions.Length == 0)
+            throw new InvalidDataException("Cloud razr2-options.json contains no options.");
+
         var localizedOptions = new List<CameraNameColor>(incomingOptions.Length);
         foreach (var option in incomingOptions)
         {
@@ -172,7 +208,6 @@ public sealed class CloudConfigSyncService : ICloudConfigSyncService
             localizedOptions.Add(option with { PreviewImage = localPath });
         }
 
-        // Validate options before writing any files to disk.
         var razr2OptionsPath = Path.Combine(_appDirectory, "razr2-options.json");
         var tempOptionsJson = JsonSerializer.Serialize(localizedOptions, JsonOptions) + "\n";
         var validationTemp = Path.Combine(Path.GetTempPath(), $"razr2-validate-{Guid.NewGuid():N}.json");
@@ -186,41 +221,13 @@ public sealed class CloudConfigSyncService : ICloudConfigSyncService
             if (File.Exists(validationTemp)) File.Delete(validationTemp);
         }
 
-        // 3. Merge presentation fields into razr.json (never overwrite hardware/motor calibration!)
-        var razrPatch = piFiles.GetProperty("razr.json");
-        var pos1 = razrPatch.GetProperty("Position1Name").GetString()?.Trim();
-        var pos2 = razrPatch.GetProperty("Position2Name").GetString()?.Trim();
-        var updatedRazr = _razrStore.Load().Copy();
-        if (!string.IsNullOrWhiteSpace(pos1) && !string.IsNullOrWhiteSpace(pos2) &&
-            !pos1.Equals(pos2, StringComparison.OrdinalIgnoreCase))
-        {
-            updatedRazr.Position1Name = pos1;
-            updatedRazr.Position2Name = pos2;
-        }
-
-        // 4. Merge backdrop keys into razr3.json (never overwrite motor angles or simulation!)
-        var r3Patch = piFiles.GetProperty("razr3.json");
-        var updatedR3 = _razr3Store.Load() with
-        {
-            FixedColor = r3Patch.GetProperty("FixedColor").GetString()?.Trim() ?? "white",
-            M1Color = r3Patch.GetProperty("M1Color").GetString()?.Trim() ?? "blue",
-            M2Color = r3Patch.GetProperty("M2Color").GetString()?.Trim() ?? "green",
-            M3Color = r3Patch.GetProperty("M3Color").GetString()?.Trim() ?? "purple",
-            M4Color = r3Patch.GetProperty("M4Color").GetString()?.Trim() ?? "gray"
-        };
-        if (updatedR3.GetColorKeys().Any(k => !incomingPalette.Colors.Any(c => c.Key == k)))
-            throw new InvalidDataException("RAZR 3 backdrop keys do not match the synced palette.");
-
-        // Commit all 4 configs only after every validation and download succeeded.
-        _paletteStore.Save(incomingPalette);
+        // Commit option catalogs only after all downloads and validations succeed.
+        _paletteStore.Save(mergedPalette);
         WriteAtomicText(razr2OptionsPath, tempOptionsJson);
-        _razrStore.Save(updatedRazr);
-        _razr3Store.Save(updatedR3);
 
         return new CloudSyncResult(
-            storeName,
-            storeVersion,
-            incomingPalette.Colors.Length,
+            catalogVersion,
+            mergedPalette.Colors.Length,
             localizedOptions.Count,
             downloadedImages.Count);
     }
@@ -229,6 +236,19 @@ public sealed class CloudConfigSyncService : ICloudConfigSyncService
     {
         try { return _paletteStore.Load(); }
         catch (Exception) { return null; }
+    }
+
+    private static string? TryGetString(JsonElement element, string propertyName)
+    {
+        foreach (var prop in element.EnumerateObject())
+        {
+            if (prop.Name.Equals(propertyName, StringComparison.OrdinalIgnoreCase) &&
+                prop.Value.ValueKind == JsonValueKind.String)
+            {
+                return prop.Value.GetString();
+            }
+        }
+        return null;
     }
 
     private async Task<string?> LocalizeImageAsync(
@@ -247,7 +267,6 @@ public sealed class CloudConfigSyncService : ICloudConfigSyncService
         if (cache.TryGetValue(trimmed, out var cached)) return cached;
         if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var imageUri))
             return null;
-        // Restrict image downloads to the configured Worker origin.
         if (!string.Equals(imageUri.Host, baseUri.Host, StringComparison.OrdinalIgnoreCase) ||
             imageUri.Port != baseUri.Port)
         {

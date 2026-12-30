@@ -1816,3 +1816,44 @@ html, body {
   }
 }
 
+/* Store-free single-column JSON catalog layout */
+.workspace-single {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 20px 64px;
+  min-width: 0;
+}
+
+.catalog-shell {
+  min-width: 0;
+}
+
+.catalog-hero {
+  margin-bottom: 18px;
+}
+
+.hero-note {
+  margin: 6px 0 6px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+  max-width: 720px;
+}
+
+.hero-note code {
+  background: var(--surface-muted);
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .workspace-single {
+    padding: 16px 12px 96px;
+  }
+  .topbar-actions #saveConfigBtn {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+}
