@@ -290,7 +290,9 @@ export class SqliteCatalogRepository {
         json, now, now
       );
     }
-    return this.getCatalog();
+    const catalog = this.getCatalog();
+    this.cleanupUnusedMedia(catalog);
+    return catalog;
   }
 
   listMedia(): MediaAsset[] {
@@ -350,5 +352,63 @@ export class SqliteCatalogRepository {
     if (!existing) return false;
     this.sql.exec('DELETE FROM media_assets WHERE id = ?', id);
     return true;
+  }
+
+  deleteMediaByKey(objectKey: string): boolean {
+    const existing = this.sql
+      .exec<{ id: string }>('SELECT id FROM media_assets WHERE object_key = ?', objectKey)
+      .toArray()[0];
+    if (!existing) return false;
+    this.sql.exec('DELETE FROM media_assets WHERE id = ?', existing.id);
+    return true;
+  }
+
+  countMediaReferences(objectKey: string, catalog: CatalogState = this.getCatalog()): number {
+    let count = 0;
+    const allItems = [
+      ...catalog.razr1Colors,
+      ...catalog.razr2Options,
+      ...catalog.razr3Colors,
+    ];
+    for (const item of allItems) {
+      if (extractMediaObjectKey(item.previewImage) === objectKey) {
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  cleanupUnusedMedia(catalog: CatalogState = this.getCatalog()): number {
+    const usedKeys = new Set<string>();
+    const allItems = [
+      ...catalog.razr1Colors,
+      ...catalog.razr2Options,
+      ...catalog.razr3Colors,
+    ];
+    for (const item of allItems) {
+      const key = extractMediaObjectKey(item.previewImage);
+      if (key) usedKeys.add(key);
+    }
+    const rows = this.sql.exec<{ id: string; object_key: string }>('SELECT id, object_key FROM media_assets').toArray();
+    let deleted = 0;
+    for (const row of rows) {
+      if (!usedKeys.has(row.object_key)) {
+        this.sql.exec('DELETE FROM media_assets WHERE id = ?', row.id);
+        deleted += 1;
+      }
+    }
+    return deleted;
+  }
+}
+
+export function extractMediaObjectKey(url: string | null | undefined): string | null {
+  if (!url || typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  const match = trimmed.match(/(?:^|\/)api\/media\/([^/?#]+)$/);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1];
   }
 }

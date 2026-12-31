@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { SqliteCatalogRepository } from './db';
+import { extractMediaObjectKey, SqliteCatalogRepository } from './db';
 import { STOCK_IMAGES } from './defaults';
 import {
   exportCatalogBundle,
@@ -195,6 +195,17 @@ export class RazrConfigHub extends DurableObject<Env> {
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80) || `image.${ext}`;
         const objectKey = `${id}.${ext}`;
         const buffer = await file.arrayBuffer();
+
+        // Delete the previous uploaded image before saving the new one when no other item shares it.
+        const replaceUrl = form.get('replaceUrl');
+        let replacedDeleted = false;
+        if (typeof replaceUrl === 'string' && replaceUrl.trim().length > 0) {
+          const oldKey = extractMediaObjectKey(replaceUrl);
+          if (oldKey && this.repo.countMediaReferences(oldKey) <= 1) {
+            replacedDeleted = this.repo.deleteMediaByKey(oldKey);
+          }
+        }
+
         const asset = this.repo.saveMedia({
           id,
           objectKey,
@@ -203,7 +214,7 @@ export class RazrConfigHub extends DurableObject<Env> {
           sizeBytes: buffer.byteLength,
           data: buffer,
         });
-        return jsonResponse({ asset }, 201);
+        return jsonResponse({ asset, replacedDeleted }, 201);
       }
 
       const mediaDeleteMatch = path.match(/^\/api\/media\/([^/]+)$/);

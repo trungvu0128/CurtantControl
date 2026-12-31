@@ -3,8 +3,9 @@ import { createTranslator } from './i18n.js';
 const STOCK_ASSET_VER = '20261231';
 const RAZR2_AVARES_STEMS = new Set(['black-hole', 'miller', 'elevator', 'ps-pass']);
 
+const savedLang = localStorage.getItem('razr_ui_lang');
 const state = {
-  lang: localStorage.getItem('razr_ui_lang') === 'ko' ? 'ko' : 'vi',
+  lang: savedLang === 'ko' || savedLang === 'en' ? savedLang : 'vi',
   authRequired: false,
   token: localStorage.getItem('razr_admin_token') || '',
   catalog: null,
@@ -15,6 +16,7 @@ const state = {
   search: { razr1: '', razr2: '', razr3: '' },
   techView: 'razr1', // 'razr1' | 'razr2' | 'razr3' | 'merged'
   mediaCallback: null,
+  mediaCurrentUrl: '',
   mediaTab: 'device',
   addItemDraft: { mode: 'razr1', imageUrl: null, piPath: null },
   pendingDelete: null, // { section, index, name, color }
@@ -75,7 +77,7 @@ function applyStaticI18n() {
 }
 
 function setLanguage(lang) {
-  state.lang = lang === 'ko' ? 'ko' : 'vi';
+  state.lang = lang === 'ko' || lang === 'en' ? lang : 'vi';
   localStorage.setItem('razr_ui_lang', state.lang);
   applyStaticI18n();
   renderHeader();
@@ -149,7 +151,8 @@ function resolveWebImage(path) {
 function formatDate(iso) {
   if (!iso) return '';
   try {
-    return new Intl.DateTimeFormat(state.lang === 'ko' ? 'ko-KR' : 'vi-VN', {
+    const locale = state.lang === 'ko' ? 'ko-KR' : state.lang === 'en' ? 'en-US' : 'vi-VN';
+    return new Intl.DateTimeFormat(locale, {
       hour: '2-digit',
       minute: '2-digit',
       day: '2-digit',
@@ -750,6 +753,7 @@ async function confirmDeletePending() {
 // ---------- Image Picker (Device upload tab 1 + Stock tab 2) ----------
 function openMediaPicker(title, _currentUrl, callback) {
   state.mediaCallback = callback;
+  state.mediaCurrentUrl = _currentUrl || '';
   $('mediaModalTitle').textContent = title;
   setMediaTab('device');
   renderMediaModal();
@@ -817,7 +821,11 @@ async function uploadMediaFile(file) {
     const optimized = await compressImageIfNeeded(file);
     const form = new FormData();
     form.append('file', optimized);
+    if (state.mediaCurrentUrl && state.mediaCurrentUrl.includes('/api/media/')) {
+      form.append('replaceUrl', state.mediaCurrentUrl);
+    }
     const data = await apiFetch('/api/media', { method: 'POST', body: form });
+    state.mediaCurrentUrl = data.asset.url || '';
     if (state.mediaCallback) {
       state.mediaCallback(data.asset.url, null);
       $('mediaModal').close();
