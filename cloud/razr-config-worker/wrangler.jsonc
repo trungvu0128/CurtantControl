@@ -1,9 +1,16 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "razr-config-hub",
+  "name": "123click-curtant-control",
+  "account_id": "1ce090e29554ab5bc069be0d066adaf2",
   "main": "src/index.ts",
   "compatibility_date": "2025-05-01",
   "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "curtant-control.123clickphoto.vn",
+      "custom_domain": true
+    }
+  ],
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

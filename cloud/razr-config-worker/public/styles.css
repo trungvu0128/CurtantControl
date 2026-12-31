@@ -296,8 +296,28 @@ button, input, select, textarea {
 }
 
 .status-dirty {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--accent);
   font-weight: 600;
+}
+
+.status-dirty::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid rgba(200, 30, 43, 0.25);
+  border-top-color: var(--accent);
+  animation: spin 650ms linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* Tab bar */
@@ -1016,9 +1036,22 @@ button, input, select, textarea {
 .device-upload-pane {
   display: flex;
   flex-direction: column;
+  gap: 12px;
+}
+
+.upload-error {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #991B1B;
+  font-size: var(--text-base);
+  font-weight: 500;
+  line-height: 1.45;
 }
 
 .dropzone-device {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1035,7 +1068,7 @@ button, input, select, textarea {
   color: var(--ink);
 }
 
-.dropzone-device span:not(.btn) {
+.dropzone-device span:not(.btn):not(.spinner) {
   max-width: 44ch;
   color: var(--ink-secondary);
   font-size: var(--text-base);
@@ -1043,6 +1076,46 @@ button, input, select, textarea {
 
 .dropzone-device .upload-trigger {
   margin-top: 6px;
+}
+
+.dropzone-device.is-loading {
+  pointer-events: none;
+  cursor: wait;
+}
+
+.upload-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: inherit;
+  z-index: 2;
+}
+
+.upload-loading strong {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--ink);
+  animation: spin 650ms linear infinite;
+}
+
+.spinner-lg {
+  width: 28px;
+  height: 28px;
+  border-width: 3px;
 }
 
 .auth-hint {

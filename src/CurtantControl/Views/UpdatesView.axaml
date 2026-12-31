@@ -34,7 +34,7 @@
       <TextBlock Text="Pull color and Razr II option lists (colors.json, razr2-options.json) directly from your Cloudflare Worker URL. Local slot/room assignments, relay pins, and motor calibration stay untouched." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="13"/>
       <StackPanel Spacing="4">
        <TextBlock Text="Worker URL" FontSize="13" Foreground="{DynamicResource MutedBrush}"/>
-       <TextBox Text="{Binding CloudWorkerUrl, Mode=TwoWay}" PlaceholderText="https://razr-config-hub.trungvu0128.workers.dev" CornerRadius="10"/>
+       <TextBox Text="{Binding CloudWorkerUrl, Mode=TwoWay}" PlaceholderText="https://curtant-control.123clickphoto.vn" CornerRadius="10"/>
       </StackPanel>
       <CheckBox Content="Auto sync JSON options on startup" IsChecked="{Binding CloudAutoSyncOnStartup, Mode=TwoWay}" Foreground="{DynamicResource TextBrush}"/>
       <TextBlock Text="{Binding CloudSyncStatus}" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource AccentTextBrush}"/>

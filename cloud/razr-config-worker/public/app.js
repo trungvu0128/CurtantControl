@@ -5,7 +5,7 @@ const RAZR2_AVARES_STEMS = new Set(['black-hole', 'miller', 'elevator', 'ps-pass
 
 const savedLang = localStorage.getItem('razr_ui_lang');
 const state = {
-  lang: savedLang === 'ko' || savedLang === 'en' ? savedLang : 'vi',
+  lang: savedLang === 'vi' || savedLang === 'en' ? savedLang : 'ko',
   authRequired: false,
   token: localStorage.getItem('razr_admin_token') || '',
   catalog: null,
@@ -21,6 +21,7 @@ const state = {
   addItemDraft: { mode: 'razr1', imageUrl: null, piPath: null },
   pendingDelete: null, // { section, index, name, color }
   isSaving: false,
+  isUploading: false,
   saveTimers: new Map(), // section -> timeoutId
 };
 
@@ -77,7 +78,7 @@ function applyStaticI18n() {
 }
 
 function setLanguage(lang) {
-  state.lang = lang === 'ko' || lang === 'en' ? lang : 'vi';
+  state.lang = lang === 'vi' || lang === 'en' ? lang : 'ko';
   localStorage.setItem('razr_ui_lang', state.lang);
   applyStaticI18n();
   renderHeader();
@@ -754,6 +755,7 @@ async function confirmDeletePending() {
 function openMediaPicker(title, _currentUrl, callback) {
   state.mediaCallback = callback;
   state.mediaCurrentUrl = _currentUrl || '';
+  setUploadError('');
   $('mediaModalTitle').textContent = title;
   setMediaTab('device');
   renderMediaModal();
@@ -814,27 +816,42 @@ async function compressImageIfNeeded(file) {
   }
 }
 
+function setUploadError(message = '') {
+  const el = $('uploadError');
+  if (!el) return;
+  el.textContent = message;
+  el.classList.toggle('hidden', !message);
+}
+
+function setUploadLoading(loading) {
+  state.isUploading = loading;
+  $('mediaDropzone')?.classList.toggle('is-loading', loading);
+  $('uploadLoading')?.classList.toggle('hidden', !loading);
+  if ($('mediaFileInput')) $('mediaFileInput').disabled = loading;
+  if ($('uploadLoadingText')) $('uploadLoadingText').textContent = t('toastUploading');
+}
+
 async function uploadMediaFile(file) {
-  if (!file) return;
+  if (!file || state.isUploading) return;
+  setUploadError('');
+  setUploadLoading(true);
   try {
-    toast(t('toastUploading'));
     const optimized = await compressImageIfNeeded(file);
     const form = new FormData();
     form.append('file', optimized);
-    if (state.mediaCurrentUrl && state.mediaCurrentUrl.includes('/api/media/')) {
-      form.append('replaceUrl', state.mediaCurrentUrl);
-    }
     const data = await apiFetch('/api/media', { method: 'POST', body: form });
     state.mediaCurrentUrl = data.asset.url || '';
     if (state.mediaCallback) {
       state.mediaCallback(data.asset.url, null);
       $('mediaModal').close();
-      toast(t('toastUploadedApplied'), 'ok');
     } else {
       toast(t('toastUploaded'), 'ok');
     }
   } catch (err) {
+    setUploadError(err.message);
     toast(err.message, 'err');
+  } finally {
+    setUploadLoading(false);
   }
 }
 
@@ -953,7 +970,6 @@ function bindAddItemModal() {
       markDirty('razr2', { immediate: true });
       $('addItemModal').close();
       renderRazr2Section();
-      toast(t('toastAdded', { name }), 'ok');
       return;
     }
 
@@ -968,7 +984,6 @@ function bindAddItemModal() {
     markDirty(mode, { immediate: true });
     $('addItemModal').close();
     renderColorSection(mode);
-    toast(t('toastAdded', { name }), 'ok');
   });
 }
 

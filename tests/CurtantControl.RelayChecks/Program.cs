@@ -2151,15 +2151,15 @@ await Check("CloudConfigSyncService merges catalog options, localizes images, an
                   "piFiles": {
                     "colors.json": {
                       "Colors": [
-                        { "Key": "white", "Name": "Trắng Studio", "Color": "#FFFFFF", "PreviewImage": "https://razr-config-hub.trungvu0128.workers.dev/api/media/abc123.png" },
-                        { "Key": "ruby", "Name": "Đỏ Ruby", "Color": "#C81E2B", "PreviewImage": "https://razr-config-hub.trungvu0128.workers.dev/api/media/abc123.png" },
+                        { "Key": "white", "Name": "Trắng Studio", "Color": "#FFFFFF", "PreviewImage": "https://curtant-control.123clickphoto.vn/api/media/abc123.png" },
+                        { "Key": "ruby", "Name": "Đỏ Ruby", "Color": "#C81E2B", "PreviewImage": "https://curtant-control.123clickphoto.vn/api/media/abc123.png" },
                         { "Key": "pink", "Name": "Pink Cloud", "Color": "#D989AE" },
                         { "Key": "blue", "Name": "Sky Blue", "Color": "#60BCD5" },
                         { "Key": "green", "Name": "Green", "Color": "#42AD6A" }
                       ]
                     },
                     "razr2-options.json": [
-                      { "Name": "PS Pass I", "Color": "#C81E2B", "PreviewImage": "https://razr-config-hub.trungvu0128.workers.dev/api/media/abc123.png" },
+                      { "Name": "PS Pass I", "Color": "#C81E2B", "PreviewImage": "https://curtant-control.123clickphoto.vn/api/media/abc123.png" },
                       { "Name": "Miller", "Color": "silver", "PreviewImage": "avares://CurtantControl/Assets/RazrII/miller.jpg" }
                     ]
                   }
@@ -2184,7 +2184,7 @@ await Check("CloudConfigSyncService merges catalog options, localizes images, an
         var service = new CloudConfigSyncService(http, Path.Combine(temp, "cloud-sync.json"), temp, paletteStore, razr3Store);
         var syncSettings = new CloudSyncSettings
         {
-            WorkerUrl = "https://razr-config-hub.trungvu0128.workers.dev",
+            WorkerUrl = "https://curtant-control.123clickphoto.vn",
             AutoSyncOnStartup = true
         };
         service.SaveSettings(syncSettings);
@@ -2240,7 +2240,7 @@ await Check("CloudConfigSyncService keeps existing local files intact on HTTP fa
         var service = new CloudConfigSyncService(http, Path.Combine(temp, "cloud-sync.json"), temp, paletteStore, razr3Store);
         await Throws<InvalidDataException>(() => service.SyncAsync(new()
         {
-            WorkerUrl = "https://razr-config-hub.trungvu0128.workers.dev"
+            WorkerUrl = "https://curtant-control.123clickphoto.vn"
         }, CancellationToken.None));
         Assert(razr3Store.Value.M1Color == "blue", "Failed cloud sync mutated local stores.");
     }

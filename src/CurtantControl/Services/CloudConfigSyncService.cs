@@ -12,7 +12,7 @@ namespace CurtantControl.Services;
 
 public sealed record CloudSyncSettings
 {
-    public const string DefaultWorkerUrl = "https://razr-config-hub.trungvu0128.workers.dev";
+    public const string DefaultWorkerUrl = "https://curtant-control.123clickphoto.vn";
     public string WorkerUrl { get; set; } = DefaultWorkerUrl;
     public bool AutoSyncOnStartup { get; set; }
 

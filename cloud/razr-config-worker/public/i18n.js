@@ -367,8 +367,8 @@ export const I18N = {
 export function createTranslator(getLang) {
   return (key, vars = {}) => {
     const lang = getLang();
-    const table = I18N[lang] || I18N.vi;
-    let text = table[key] ?? I18N.vi[key] ?? key;
+    const table = I18N[lang] || I18N.ko;
+    let text = table[key] ?? I18N.ko[key] ?? I18N.vi[key] ?? key;
     for (const [k, v] of Object.entries(vars)) {
       text = text.replaceAll(`{${k}}`, String(v));
     }

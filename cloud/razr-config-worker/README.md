@@ -8,7 +8,7 @@ Web app quản lý tập trung **nhiều store**, mỗi store map đầy đủ v
 
 ## Kiến trúc (đang chạy production)
 
-- **Live URL:** https://razr-config-hub.trungvu0128.workers.dev
+- **Live URL:** https://curtant-control.123clickphoto.vn
 - **Cloudflare Workers** (`src/index.ts`): REST API + phục vụ ảnh upload + trả Static Assets (`public/`).
 - **SQLite Durable Object** (`RazrConfigHub` — `src/db.ts`): lưu trữ quan hệ ACID ngay trong Worker (không cần bật D1/R2 billing riêng):
   - `stores`: thông tin cửa hàng, `slug`, `api_key`, `version`.

@@ -1,12 +1,17 @@
 <!doctype html>
-<html lang="vi">
+<html lang="ko">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>123Click · Razr</title>
   <link rel="icon" type="image/png" sizes="128x128" href="/favicon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-  <meta name="description" content="Thêm và chỉnh sửa tên, màu nút, ảnh xem trước cho máy chụp 123Click Razr I, Razr II và Razr III.">
+  <meta name="description" content="123Click Razr I, Razr II, Razr III의 이름, 버튼 색상, 미리보기 사진을 추가하고 수정합니다.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://curtant-control.123clickphoto.vn/">
+  <meta property="og:title" content="123Click · Razr">
+  <meta property="og:description" content="123Click Razr I, Razr II, Razr III의 이름, 버튼 색상, 미리보기 사진을 추가하고 수정합니다.">
+  <meta property="og:image" content="https://curtant-control.123clickphoto.vn/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -20,10 +25,10 @@
       </div>
 
       <div class="topbar-actions">
-        <div class="lang-switch" role="group" aria-label="Ngôn ngữ">
-          <button type="button" class="lang-btn active" data-lang="vi" id="langVi">VI</button>
+        <div class="lang-switch" role="group" aria-label="언어 선택">
+          <button type="button" class="lang-btn" data-lang="vi" id="langVi">VI</button>
           <button type="button" class="lang-btn" data-lang="en" id="langEn">EN</button>
-          <button type="button" class="lang-btn" data-lang="ko" id="langKo">KO</button>
+          <button type="button" class="lang-btn active" data-lang="ko" id="langKo">KO</button>
         </div>
         <button type="button" class="btn btn-quiet hidden" id="authBtn">
           <span class="label-desktop">Đăng nhập</span>
@@ -91,11 +96,16 @@
       </div>
       <div class="modal-body media-body">
         <div class="device-upload-pane" id="mediaDevicePane">
+          <div class="upload-error hidden" id="uploadError" role="alert"></div>
           <label class="dropzone dropzone-device" id="mediaDropzone">
             <strong id="deviceUploadHeading">Chọn ảnh từ điện thoại hoặc máy tính</strong>
             <span id="deviceUploadHint">Kéo thả ảnh vào đây hoặc nhấn để chọn. Ảnh sẽ tự động nén nhẹ để máy chụp mở nhanh hơn.</span>
             <span class="btn btn-primary upload-trigger" id="uploadLabel">Chọn tệp ảnh</span>
             <input type="file" id="mediaFileInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            <div class="upload-loading hidden" id="uploadLoading" aria-live="polite">
+              <span class="spinner spinner-lg" aria-hidden="true"></span>
+              <strong id="uploadLoadingText">Đang nén và tải ảnh lên...</strong>
+            </div>
           </label>
         </div>
         <div class="media-grid hidden" id="mediaGridStock"></div>
