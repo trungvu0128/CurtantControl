@@ -2243,6 +2243,18 @@ await Check("CloudConfigSyncService keeps existing local files intact on HTTP fa
             WorkerUrl = "https://curtant-control.123clickphoto.vn"
         }, CancellationToken.None));
         Assert(razr3Store.Value.M1Color == "blue", "Failed cloud sync mutated local stores.");
+
+        // Legacy default URL in an existing cloud-sync.json migrates automatically to the new custom domain.
+        var syncPath = Path.Combine(temp, "cloud-sync.json");
+        File.WriteAllText(syncPath, """{ "WorkerUrl": "https://razr-config-hub.trungvu0128.workers.dev/", "AutoSyncOnStartup": true }""");
+        var migrated = service.LoadSettings();
+        Assert(migrated.WorkerUrl == CloudSyncSettings.DefaultWorkerUrl && migrated.AutoSyncOnStartup,
+            "Legacy default Worker URL was not migrated to curtant-control.123clickphoto.vn.");
+
+        // Custom URLs stay untouched.
+        File.WriteAllText(syncPath, """{ "WorkerUrl": "https://custom.example.com", "AutoSyncOnStartup": false }""");
+        Assert(service.LoadSettings().WorkerUrl == "https://custom.example.com",
+            "Custom Worker URL was unexpectedly overwritten.");
     }
     finally { Directory.Delete(temp, recursive: true); }
 });

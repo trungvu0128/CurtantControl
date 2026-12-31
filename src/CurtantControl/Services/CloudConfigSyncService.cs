@@ -13,6 +13,7 @@ namespace CurtantControl.Services;
 public sealed record CloudSyncSettings
 {
     public const string DefaultWorkerUrl = "https://curtant-control.123clickphoto.vn";
+    public const string LegacyDefaultWorkerUrl = "https://razr-config-hub.trungvu0128.workers.dev";
     public string WorkerUrl { get; set; } = DefaultWorkerUrl;
     public bool AutoSyncOnStartup { get; set; }
 
@@ -83,7 +84,12 @@ public sealed class CloudConfigSyncService : ICloudConfigSyncService
         using var doc = JsonDocument.Parse(raw);
         var root = doc.RootElement;
         var workerUrl = TryGetString(root, "WorkerUrl") ?? CloudSyncSettings.DefaultWorkerUrl;
-        if (string.IsNullOrWhiteSpace(workerUrl)) workerUrl = CloudSyncSettings.DefaultWorkerUrl;
+        var trimmedUrl = workerUrl.Trim().TrimEnd('/');
+        if (string.IsNullOrWhiteSpace(trimmedUrl) ||
+            trimmedUrl.Equals(CloudSyncSettings.LegacyDefaultWorkerUrl, StringComparison.OrdinalIgnoreCase))
+        {
+            workerUrl = CloudSyncSettings.DefaultWorkerUrl;
+        }
         var autoSync = root.TryGetProperty("AutoSyncOnStartup", out var autoElem) &&
                        autoElem.ValueKind == JsonValueKind.True;
         return new CloudSyncSettings
