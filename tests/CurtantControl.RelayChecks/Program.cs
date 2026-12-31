@@ -2128,6 +2128,15 @@ await Check("CloudConfigSyncService merges catalog options, localizes images, an
         {
             Value = new() { FixedColor = "white", M1Color = "blue", M2Color = "green", M3Color = "legacy-keep", M4Color = "pink", OutsideAngle = 72, RoomAngle = 175, Simulate = false, CalibrationConfirmed = true }
         };
+        File.WriteAllText(Path.Combine(temp, "razr.json"), """
+        { "Position1Name": "Vintage Room", "Position2Name": "Miller" }
+        """);
+        File.WriteAllText(Path.Combine(temp, "razr2-options.json"), """
+        [
+          { "Name": "Vintage Room", "Color": "#5C4033", "PreviewImage": "Backgrounds/cloud/vintage.png" },
+          { "Name": "Miller", "Color": "silver" }
+        ]
+        """);
         var fakePng = new byte[] { 137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 1 };
         var requestedHeaders = new List<(string Uri, string? UserAgent)>();
         var handler = new DelegateHttpHandler(req =>
@@ -2182,8 +2191,12 @@ await Check("CloudConfigSyncService merges catalog options, localizes images, an
         Assert(service.LoadSettings().IsConfigured && service.LoadSettings().WorkerUrl == syncSettings.WorkerUrl, "Cloud settings did not round-trip.");
 
         var result = await service.SyncAsync(syncSettings, CancellationToken.None);
-        Assert(result.CatalogVersion == 7 && result.PaletteCount == 6 && result.Razr2OptionCount == 2 && result.DownloadedImages == 1,
+        Assert(result.CatalogVersion == 7 && result.PaletteCount == 6 && result.Razr2OptionCount == 3 && result.DownloadedImages == 1,
             "Unexpected cloud sync result counts.");
+        Assert(result.PreservedItems is not null &&
+               result.PreservedItems.Contains("Legacy Assigned") &&
+               result.PreservedItems.Contains("Razr II: Vintage Room"),
+            "PreservedItems did not report removed assigned color and Razr II option.");
         Assert(requestedHeaders[0].UserAgent?.Contains("CurtantControl") ?? false,
             "Missing User-Agent header.");
 
@@ -2202,6 +2215,8 @@ await Check("CloudConfigSyncService merges catalog options, localizes images, an
         var savedOptions = CameraPositionNameCatalog.LoadOptions(Path.Combine(temp, "razr2-options.json"));
         Assert(savedOptions.Any(o => o.Name == "PS Pass I" && o.PreviewImage == "Backgrounds/cloud/abc123.png"),
             "Razr II options were not localized.");
+        Assert(savedOptions.Any(o => o.Name == "Vintage Room" && o.PreviewImage == "Backgrounds/cloud/vintage.png"),
+            "Locally-assigned Razr II option removed on cloud was not preserved.");
         Assert(razr3Store.Value.M3Color == "legacy-keep" && razr3Store.Value.OutsideAngle == 72 && !razr3Store.Value.Simulate,
             "Cloud sync mutated Razr 3 store.");
         // Verify Sync now stays enabled in User mode too (never latched false on startup).

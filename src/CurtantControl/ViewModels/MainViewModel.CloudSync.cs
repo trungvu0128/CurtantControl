@@ -101,7 +101,10 @@ public partial class MainViewModel
             var result = await _cloudSync.SyncAsync(settings, _cloudSyncCancellation.Token);
             if (_disposed) return;
             ReloadSyncedPresentation();
-            CloudSyncStatus = $"Synced v{result.CatalogVersion} · {result.PaletteCount} color(s) · {result.Razr2OptionCount} Razr II option(s) · {result.DownloadedImages} new image(s).";
+            var preservedNote = result.PreservedItems is { Count: > 0 } preserved
+                ? $" Kept locally (removed online, still assigned): {string.Join(", ", preserved)}."
+                : string.Empty;
+            CloudSyncStatus = $"Synced v{result.CatalogVersion} · {result.PaletteCount} color(s) · {result.Razr2OptionCount} Razr II option(s) · {result.DownloadedImages} new image(s).{preservedNote}";
             AddLog(CloudSyncStatus);
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }

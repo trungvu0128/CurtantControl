@@ -23,7 +23,8 @@ public sealed record CloudSyncResult(
     int CatalogVersion,
     int PaletteCount,
     int Razr2OptionCount,
-    int DownloadedImages);
+    int DownloadedImages,
+    IReadOnlyList<string>? PreservedItems = null);
 
 public interface ICloudConfigSyncService
 {
@@ -165,12 +166,14 @@ public sealed class CloudConfigSyncService : ICloudConfigSyncService
             // Keep syncing colors even if razr3.json cannot be read.
         }
 
+        var preservedItems = new List<string>();
         // Preserve any locally-assigned color entry that was removed on the cloud so local slots remain valid.
         foreach (var existing in existingPalette.Colors)
         {
             if (requiredLocalKeys.Contains(existing.Key) && !incomingKeys.Contains(existing.Key))
             {
                 localizedColors.Add(existing);
+                preservedItems.Add(existing.Name);
             }
         }
 
@@ -192,14 +195,31 @@ public sealed class CloudConfigSyncService : ICloudConfigSyncService
             throw new InvalidDataException("Cloud razr2-options.json contains no options.");
 
         var localizedOptions = new List<CameraNameColor>(incomingOptions.Length);
+        var incomingOptionNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var option in incomingOptions)
         {
+            incomingOptionNames.Add(option.Name.Trim());
             var localPath = await LocalizeImageAsync(baseUri, option.PreviewImage, downloadedImages, cancellationToken)
                 .ConfigureAwait(false);
             localizedOptions.Add(option with { PreviewImage = localPath });
         }
 
         var razr2OptionsPath = Path.Combine(_appDirectory, "razr2-options.json");
+        var assignedRazr2Names = LoadAssignedRazr2Names();
+        if (assignedRazr2Names.Count > 0)
+        {
+            foreach (var existing in SafeLoadExistingRazr2Options(razr2OptionsPath))
+            {
+                var name = existing.Name.Trim();
+                if (assignedRazr2Names.Contains(name) && !incomingOptionNames.Contains(name))
+                {
+                    localizedOptions.Add(existing);
+                    incomingOptionNames.Add(name);
+                    preservedItems.Add($"Razr II: {name}");
+                }
+            }
+        }
+
         var tempOptionsJson = JsonSerializer.Serialize(localizedOptions, JsonOptions) + "\n";
         var validationTemp = Path.Combine(Path.GetTempPath(), $"razr2-validate-{Guid.NewGuid():N}.json");
         try
@@ -220,7 +240,35 @@ public sealed class CloudConfigSyncService : ICloudConfigSyncService
             catalogVersion,
             mergedPalette.Colors.Length,
             localizedOptions.Count,
-            downloadedImages.Count);
+            downloadedImages.Count,
+            preservedItems);
+    }
+
+    private HashSet<string> LoadAssignedRazr2Names()
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var razrPath = Path.Combine(_appDirectory, "razr.json");
+        if (!File.Exists(razrPath)) return names;
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(razrPath));
+            var p1 = TryGetString(doc.RootElement, "Position1Name");
+            var p2 = TryGetString(doc.RootElement, "Position2Name");
+            if (!string.IsNullOrWhiteSpace(p1)) names.Add(p1.Trim());
+            if (!string.IsNullOrWhiteSpace(p2)) names.Add(p2.Trim());
+        }
+        catch (Exception)
+        {
+            // Keep syncing even if razr.json cannot be read.
+        }
+        return names;
+    }
+
+    private static IReadOnlyList<CameraNameColor> SafeLoadExistingRazr2Options(string path)
+    {
+        if (!File.Exists(path)) return Array.Empty<CameraNameColor>();
+        try { return CameraPositionNameCatalog.LoadOptions(path); }
+        catch (Exception) { return Array.Empty<CameraNameColor>(); }
     }
 
     private CurtainPalette? SafeLoadExistingPalette()
