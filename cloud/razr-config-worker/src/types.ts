@@ -1,4 +1,4 @@
-export type CatalogSection = 'colors' | 'razr2';
+export type CatalogSection = 'razr1' | 'razr2' | 'razr3';
 
 export interface Env {
   HUB: DurableObjectNamespace;
@@ -31,8 +31,9 @@ export interface CatalogState {
   syncKey: string;
   sectionVersions: Record<CatalogSection, number>;
   sectionUpdatedAt: Record<CatalogSection, string>;
-  colors: PaletteColor[];
+  razr1Colors: PaletteColor[];
   razr2Options: Razr2Option[];
+  razr3Colors: PaletteColor[];
 }
 
 export interface MediaAsset {

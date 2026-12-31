@@ -3,7 +3,8 @@ import { SqliteCatalogRepository } from './db';
 import { STOCK_IMAGES } from './defaults';
 import {
   exportCatalogBundle,
-  exportColorsCatalogJson,
+  exportColorListJson,
+  exportMergedColorsJson,
   exportRazr2OptionsJson,
 } from './exporters';
 import type { CatalogSection, Env } from './types';
@@ -78,16 +79,15 @@ export class RazrConfigHub extends DurableObject<Env> {
     const path = url.pathname;
 
     try {
-      // Health & auth status
       if (path === '/api/health' && request.method === 'GET') {
         return jsonResponse({
           ok: true,
           app: this.env.APP_NAME ?? '123Click · Razr JSON Hub',
-          mode: 'catalog-only',
+          mode: 'catalog-3-razr',
           storage: 'durable-object-sqlite',
           authRequired: Boolean(this.env.ADMIN_TOKEN?.trim()),
           authorized: isAdminAuthorized(request, this.env),
-          publicRead: this.env.ALLOW_PUBLIC_READ === 'true' || this.env.ALLOW_PUBLIC_STORE_READ === 'true',
+          publicRead: true,
           timestamp: new Date().toISOString(),
         });
       }
@@ -109,13 +109,15 @@ export class RazrConfigHub extends DurableObject<Env> {
         });
       }
 
-      // Stock image catalog (public metadata)
+      // Stock image catalog
       if (path === '/api/stock' && request.method === 'GET') {
         return jsonResponse({ images: STOCK_IMAGES });
       }
 
       // Public read endpoints for CurtantControl & sync scripts (URL only, no API key required)
-      const exportMatch = path.match(/^\/api\/catalog\/(bundle|export\/(colors\.json|razr2-options\.json))$/);
+      const exportMatch = path.match(
+        /^\/api\/catalog\/(bundle|export\/(colors\.json|razr1-colors\.json|razr2-options\.json|razr3-colors\.json))$/
+      );
       if (exportMatch && request.method === 'GET') {
         const catalog = this.repo.getCatalog();
         const origin = url.origin;
@@ -129,31 +131,33 @@ export class RazrConfigHub extends DurableObject<Env> {
         }
         const headers = { ETag: etag, 'Content-Disposition': `inline; filename="${filename}"` };
         if (filename === 'colors.json') {
-          return jsonResponse(exportColorsCatalogJson(catalog.colors, origin), 200, headers);
+          return jsonResponse(exportMergedColorsJson(catalog.razr1Colors, catalog.razr3Colors, origin), 200, headers);
+        }
+        if (filename === 'razr1-colors.json') {
+          return jsonResponse(exportColorListJson(catalog.razr1Colors, origin), 200, headers);
+        }
+        if (filename === 'razr3-colors.json') {
+          return jsonResponse(exportColorListJson(catalog.razr3Colors, origin), 200, headers);
         }
         return jsonResponse(exportRazr2OptionsJson(catalog.razr2Options, origin), 200, headers);
       }
 
-      // All management routes below require ADMIN_TOKEN when configured
+      // Management routes below require ADMIN_TOKEN when configured
       if (!isAdminAuthorized(request, this.env)) {
-        return errorResponse('Chưa đăng nhập hoặc ADMIN_TOKEN không đúng.', 401);
+        return errorResponse('Chưa đăng nhập hoặc mã quản trị không đúng.', 401);
       }
 
-      // Global catalog read & section update
       if (path === '/api/catalog' && request.method === 'GET') {
         return jsonResponse({ catalog: this.repo.getCatalog() });
       }
 
-      if (path === '/api/catalog/rotate-key' && request.method === 'POST') {
-        return jsonResponse({ catalog: this.repo.rotateSyncKey() });
-      }
-
-      const sectionMatch = path.match(/^\/api\/catalog\/(colors|razr2)$/);
+      const sectionMatch = path.match(/^\/api\/catalog\/(razr1|razr2|razr3|colors)$/);
       if (sectionMatch && (request.method === 'PUT' || request.method === 'PATCH')) {
-        const section = sectionMatch[1] as CatalogSection;
+        const rawSection = sectionMatch[1];
+        const section: CatalogSection = rawSection === 'colors' ? 'razr1' : (rawSection as CatalogSection);
         const body = await request.json();
         const validated =
-          section === 'colors' ? validateColorsCatalog(body) : validateRazr2Options(body);
+          section === 'razr2' ? validateRazr2Options(body) : validateColorsCatalog(body);
         const catalog = this.repo.saveSection(section, validated);
         return jsonResponse({ catalog, saved: section });
       }
@@ -174,7 +178,7 @@ export class RazrConfigHub extends DurableObject<Env> {
           !('size' in rawFile) ||
           !('name' in rawFile)
         ) {
-          return errorResponse('Vui lòng chọn file hình ảnh (field: file).', 400);
+          return errorResponse('Vui lòng chọn tệp hình ảnh.', 400);
         }
         const file = rawFile as {
           type: string;
@@ -209,7 +213,7 @@ export class RazrConfigHub extends DurableObject<Env> {
         return jsonResponse({ deleted: true, id });
       }
 
-      return errorResponse('API endpoint không tồn tại.', 404);
+      return errorResponse('Đường dẫn không tồn tại.', 404);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Lỗi máy chủ không xác định.';
       return errorResponse(message, 400);

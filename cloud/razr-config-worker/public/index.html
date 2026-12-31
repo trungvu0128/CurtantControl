@@ -3,134 +3,106 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>123Click · Quản lý JSON Razr</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141414'/%3E%3Ccircle cx='16' cy='16' r='6.5' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3Ccircle cx='24' cy='8' r='2.5' fill='%23c81e2b'/%3E%3C/svg%3E">
-  <meta name="description" content="Thêm, sửa tên, màu sắc và hình ảnh option trong colors.json và razr2-options.json trên Cloudflare Workers.">
+  <title>123Click · Razr</title>
+  <link rel="icon" type="image/png" sizes="128x128" href="/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <meta name="description" content="Thêm và chỉnh sửa tên, màu nút, ảnh xem trước cho máy chụp 123Click Razr I, Razr II và Razr III.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <header class="topbar" role="banner">
-    <div class="topbar-brand">
-      <div class="brand-mark" aria-hidden="true">
-        <span class="brand-lens"></span>
-        <span class="brand-dot"></span>
+  <header class="topbar" id="topbar" role="banner">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img class="brand-logo" src="/123click-logo.png" alt="123Click Photo Booth">
       </div>
-      <div class="brand-text">
-        <div class="brand-title">123Click</div>
-        <div class="brand-sub">Razr JSON Hub · Cloudflare Workers</div>
-      </div>
-    </div>
 
-    <div class="topbar-actions">
-      <div class="lang-switch" role="group" aria-label="Language">
-        <button type="button" class="lang-btn active" data-lang="vi" id="langVi">VI</button>
-        <button type="button" class="lang-btn" data-lang="ko" id="langKo">KO</button>
+      <div class="topbar-actions">
+        <div class="lang-switch" role="group" aria-label="Ngôn ngữ">
+          <button type="button" class="lang-btn active" data-lang="vi" id="langVi">VI</button>
+          <button type="button" class="lang-btn" data-lang="ko" id="langKo">KO</button>
+        </div>
+        <button type="button" class="btn btn-quiet hidden" id="authBtn">
+          <span class="label-desktop">Đăng nhập</span>
+          <span class="label-mobile">Đăng nhập</span>
+        </button>
       </div>
-      <button type="button" class="btn btn-ghost" id="openMediaBtn">
-        <span class="label-desktop">Thư viện ảnh</span>
-        <span class="label-mobile">Ảnh</span>
-      </button>
-      <button type="button" class="btn btn-ghost hidden" id="authBtn">
-        <span class="label-desktop">Đăng nhập Admin</span>
-        <span class="label-mobile">Admin</span>
-      </button>
-      <button type="button" class="btn btn-primary" id="saveConfigBtn" disabled>Đã lưu</button>
     </div>
   </header>
 
-  <main class="workspace-single" id="editorMain">
-    <section class="catalog-shell">
-      <div class="catalog-hero">
-        <div class="store-identity">
-          <div class="store-title-row">
-            <h1 id="pageHeading">Danh sách Option JSON</h1>
-            <span class="version-chip" id="catalogVersion">v1</span>
-            <span class="dirty-chip hidden" id="dirtyChip">Chưa lưu</span>
-          </div>
-          <p class="hero-note" id="heroNote">
-            Chỉ thêm/sửa option trong <code>colors.json</code> (dùng chung Razr I &amp; RAZR 3) và <code>razr2-options.json</code>. Vị trí gán nút/slot sẽ giữ nguyên và tự gán trên máy Pi sau.
+  <main class="workspace" id="editorMain">
+    <section class="page-intro">
+      <div class="intro-row">
+        <div>
+          <h1 id="pageHeading">Quản lý phông và phòng chụp</h1>
+          <p class="intro-desc" id="heroNote">
+            Thêm hoặc sửa tên, màu nút và ảnh mẫu riêng cho từng dòng máy. Thứ tự nút trên máy chụp vẫn giữ nguyên để bạn tự chọn lại sau.
           </p>
-          <div class="store-meta-row">
-            <span id="catalogUpdated" class="meta-muted"></span>
-          </div>
+        </div>
+        <div class="intro-status" aria-live="polite">
+          <span id="catalogUpdated" class="status-muted"></span>
+          <span id="dirtyNotice" class="status-dirty hidden">Có thay đổi chưa lưu</span>
         </div>
       </div>
-
-      <nav class="tab-bar" role="tablist" aria-label="Cấu hình JSON">
-        <button type="button" class="tab-btn active" role="tab" id="tab-colors" data-tab="colors" aria-selected="true">
-          <span>Razr I &amp; 3</span>
-          <small>colors.json</small>
-        </button>
-        <button type="button" class="tab-btn" role="tab" id="tab-razr2" data-tab="razr2" aria-selected="false">
-          <span>Razr II</span>
-          <small>razr2-options.json</small>
-        </button>
-        <button type="button" class="tab-btn" role="tab" id="tab-export" data-tab="export" aria-selected="false">
-          <span>API &amp; JSON</span>
-          <small>Đồng bộ Pi</small>
-        </button>
-      </nav>
-
-      <div class="tab-panels">
-        <div class="tab-panel" id="panel-colors" role="tabpanel" aria-labelledby="tab-colors"></div>
-        <div class="tab-panel hidden" id="panel-razr2" role="tabpanel" aria-labelledby="tab-razr2"></div>
-        <div class="tab-panel hidden" id="panel-export" role="tabpanel" aria-labelledby="tab-export"></div>
-      </div>
     </section>
+
+    <nav class="tab-bar" role="tablist" aria-label="Chọn dòng máy">
+      <button type="button" class="tab-btn active" role="tab" id="tab-razr1" data-tab="razr1" aria-selected="true">
+        <span class="tab-title">Razr I</span>
+        <span class="tab-sub">Phông rèm màu</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-razr2" data-tab="razr2" aria-selected="false">
+        <span class="tab-title">Razr II</span>
+        <span class="tab-sub">Phòng chụp</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-razr3" data-tab="razr3" aria-selected="false">
+        <span class="tab-title">Razr III</span>
+        <span class="tab-sub">Phông nền</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-sync" data-tab="sync" aria-selected="false">
+        <span class="tab-title">Đồng bộ máy</span>
+        <span class="tab-sub">Cập nhật về máy</span>
+      </button>
+    </nav>
+
+    <div class="tab-panels">
+      <section class="tab-panel" id="panel-razr1" role="tabpanel" aria-labelledby="tab-razr1"></section>
+      <section class="tab-panel hidden" id="panel-razr2" role="tabpanel" aria-labelledby="tab-razr2"></section>
+      <section class="tab-panel hidden" id="panel-razr3" role="tabpanel" aria-labelledby="tab-razr3"></section>
+      <section class="tab-panel hidden" id="panel-sync" role="tabpanel" aria-labelledby="tab-sync"></section>
+    </div>
   </main>
 
-  <!-- Sticky bottom save bar for mobile when changes are unsaved -->
-  <div class="mobile-save-bar hidden" id="mobileSaveBar">
-    <div class="mobile-save-info">
-      <strong>Có thay đổi chưa lưu</strong>
-      <small id="mobileSaveMeta">Nhấn lưu để đồng bộ lên Cloudflare</small>
-    </div>
-    <button type="button" class="btn btn-accent" id="mobileSaveBtn">Lưu ngay</button>
-  </div>
-
-  <!-- Image picker / Media Library modal -->
+  <!-- Image Picker modal: Device upload (tab 1) and Stock images (tab 2) -->
   <dialog class="modal modal-wide" id="mediaModal">
     <div class="modal-card">
       <div class="modal-head">
-        <h2 id="mediaModalTitle">Thư viện hình ảnh</h2>
+        <h2 id="mediaModalTitle">Chọn ảnh</h2>
         <button type="button" class="icon-close" data-close="mediaModal" aria-label="Đóng">×</button>
       </div>
       <div class="media-toolbar">
         <div class="segmented" role="tablist">
-          <button type="button" class="seg-btn active" data-media-tab="stock" id="mediaTabStock">Ảnh có sẵn (20)</button>
-          <button type="button" class="seg-btn" data-media-tab="uploaded" id="mediaTabUploaded">Đã tải lên (0)</button>
-          <button type="button" class="seg-btn" data-media-tab="custom" id="mediaTabCustom">URL / Đường dẫn</button>
+          <button type="button" class="seg-btn active" data-media-tab="device" id="mediaTabDevice">Chọn ảnh từ thiết bị</button>
+          <button type="button" class="seg-btn" data-media-tab="stock" id="mediaTabStock">Ảnh có sẵn (25)</button>
         </div>
-        <label class="btn btn-primary btn-sm upload-trigger" id="uploadLabel">
-          <span>↑ Tải ảnh lên</span>
-          <input type="file" id="mediaFileInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
-        </label>
       </div>
       <div class="modal-body media-body">
-        <div class="dropzone" id="mediaDropzone">
-          Kéo thả ảnh PNG, JPG, WEBP hoặc GIF vào đây (tự nén nhẹ trước khi lưu lên Cloudflare)
-        </div>
-        <div class="media-grid" id="mediaGridStock"></div>
-        <div class="media-grid hidden" id="mediaGridUploaded"></div>
-        <div class="custom-url-pane hidden" id="mediaCustomPane">
-          <label class="field">
-            <span>Đường dẫn hình ảnh</span>
-            <input type="text" id="customImageUrlInput" placeholder="https://... hoặc Backgrounds/blue.png hoặc avares://CurtantControl/Assets/RazrII/miller.jpg">
-            <small>Hỗ trợ ảnh public trên HTTPS, ảnh đã tải lên (<code>/api/media/...</code>), đường dẫn tương đối trên Pi (<code>Backgrounds/...</code>), hoặc resource nội bộ <code>avares://...</code>.</small>
+        <div class="device-upload-pane" id="mediaDevicePane">
+          <label class="dropzone dropzone-device" id="mediaDropzone">
+            <strong id="deviceUploadHeading">Chọn ảnh từ điện thoại hoặc máy tính</strong>
+            <span id="deviceUploadHint">Kéo thả ảnh vào đây hoặc nhấn để chọn. Ảnh sẽ tự động nén nhẹ để máy chụp mở nhanh hơn.</span>
+            <span class="btn btn-primary upload-trigger" id="uploadLabel">Chọn tệp ảnh</span>
+            <input type="file" id="mediaFileInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
           </label>
-          <div class="custom-url-actions">
-            <button type="button" class="btn btn-ghost" id="clearImageBtn">Gỡ ảnh</button>
-            <button type="button" class="btn btn-primary" id="applyCustomUrlBtn">Áp dụng đường dẫn</button>
-          </div>
         </div>
+        <div class="media-grid hidden" id="mediaGridStock"></div>
       </div>
     </div>
   </dialog>
 
-  <!-- Add Color / Option modal (shared for colors.json and razr2-options.json) -->
+  <!-- Add Color / Room modal -->
   <dialog class="modal" id="addItemModal">
     <form class="modal-card" id="addItemForm" method="dialog">
       <div class="modal-head">
@@ -139,73 +111,88 @@
       </div>
       <div class="modal-body">
         <div class="add-item-preview-row">
-          <button type="button" class="thumb-btn add-item-thumb" id="addItemThumbBtn" title="Chọn hình ảnh">
+          <button type="button" class="thumb-btn add-item-thumb" id="addItemThumbBtn" title="Chọn ảnh mẫu">
             <img id="addItemThumbImg" alt="" class="hidden">
             <span class="thumb-overlay">Chọn ảnh</span>
           </button>
           <div class="add-item-thumb-actions">
             <div class="add-item-preview-meta">
               <strong id="addItemPreviewLabel">Chưa chọn ảnh</strong>
-              <small>Chạm vào ô ảnh hoặc nút bên dưới để chọn ảnh stock, ảnh tải lên, hoặc URL.</small>
+              <span id="addItemNoImgHint">Chạm vào ô bên trái để chọn ảnh mẫu hoặc tải ảnh mới lên.</span>
             </div>
             <div class="add-item-btn-row">
-              <button type="button" class="btn btn-ghost btn-sm" id="addItemPickImgBtn">Chọn ảnh</button>
-              <button type="button" class="btn btn-danger-text btn-sm hidden" id="addItemClearImgBtn">Gỡ ảnh</button>
+              <button type="button" class="btn btn-quiet" id="addItemPickImgBtn">Chọn ảnh</button>
+              <button type="button" class="btn btn-danger-text hidden" id="addItemClearImgBtn">Bỏ ảnh</button>
             </div>
           </div>
         </div>
 
         <label class="field">
-          <span>Tên hiển thị *</span>
-          <input type="text" id="inputItemName" maxlength="40" required placeholder="VD: Đỏ nhung, Studio Xanh...">
-        </label>
-
-        <label class="field" id="addItemKeyField">
-          <span>Mã key *</span>
-          <input type="text" id="inputItemKey" class="hex-input" style="text-transform:lowercase" maxlength="48" placeholder="vd: do-nhung">
-          <small>Chữ thường, số, dấu <code>-</code> hoặc <code>_</code>. Tự sinh theo tên nếu để trống.</small>
+          <span class="field-label" id="addNameFieldLabel">Tên hiển thị</span>
+          <input type="text" id="inputItemName" maxlength="40" required placeholder="Ví dụ: Đỏ nhung, Xanh dương...">
         </label>
 
         <div class="field">
-          <label for="inputItemHex"><span>Màu sắc *</span></label>
+          <label class="field-label" for="inputItemHex" id="addColorFieldLabel">Màu nút trên màn hình</label>
           <div class="color-group">
-            <input type="color" class="color-picker add-item-picker" id="inputItemColorPicker" value="#C81E2B" aria-label="Chọn màu">
-            <input type="text" class="input hex-input" id="inputItemHex" maxlength="7" value="#C81E2B" required placeholder="#RRGGBB">
+            <input type="color" class="color-picker" id="inputItemColorPicker" value="#E11D48" aria-label="Chọn màu">
+            <input type="text" class="input hex-input" id="inputItemHex" maxlength="7" value="#E11D48" required placeholder="#E11D48">
           </div>
           <div class="add-item-swatches" id="addItemSwatches"></div>
         </div>
       </div>
       <div class="modal-foot">
+        <button type="button" class="btn btn-quiet" data-close="addItemModal">Hủy</button>
+        <button type="submit" class="btn btn-primary" id="submitAddItemBtn">Thêm vào danh sách</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Admin sign-in modal (only shown when ADMIN_TOKEN is enabled) -->
+  <dialog class="modal" id="authModal">
+    <form class="modal-card" id="authForm" method="dialog">
+      <div class="modal-head">
+        <h2 id="authTitle">Đăng nhập quản trị</h2>
+        <button type="button" class="icon-close" data-close="authModal" aria-label="Đóng">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="auth-hint" id="authHint">Trang này đang được bảo vệ bằng mật khẩu quản trị. Nhập mã để lưu thay đổi.</p>
+        <label class="field">
+          <span class="field-label">Mã quản trị</span>
+          <input type="password" id="inputAdminToken" required placeholder="Nhập mã quản trị...">
+        </label>
+      </div>
+      <div class="modal-foot modal-foot-split">
+        <button type="button" class="btn btn-danger-text" id="logoutBtn">Xóa mã đã lưu</button>
         <div class="modal-foot-right">
-          <button type="button" class="btn btn-ghost" data-close="addItemModal">Hủy</button>
-          <button type="submit" class="btn btn-primary" id="submitAddItemBtn">Thêm</button>
+          <button type="button" class="btn btn-quiet" data-close="authModal">Hủy</button>
+          <button type="submit" class="btn btn-primary" id="authSubmitBtn">Xác nhận</button>
         </div>
       </div>
     </form>
   </dialog>
 
-  <!-- Admin token dialog (when ADMIN_TOKEN secret is enabled) -->
-  <dialog class="modal" id="authModal">
-    <form class="modal-card" id="authForm" method="dialog">
+  <!-- Delete confirmation modal (saves immediately on confirm) -->
+  <dialog class="modal" id="confirmDeleteModal">
+    <div class="modal-card modal-card-sm">
       <div class="modal-head">
-        <h2>Đăng nhập quản trị</h2>
-        <button type="button" class="icon-close" data-close="authModal" aria-label="Đóng">×</button>
+        <h2 id="confirmDeleteTitle">Xóa mục này?</h2>
+        <button type="button" class="icon-close" data-close="confirmDeleteModal" aria-label="Đóng">×</button>
       </div>
       <div class="modal-body">
-        <p class="auth-hint">Worker này đang bật bảo vệ bằng <code>ADMIN_TOKEN</code>. Nhập token để tải và cập nhật danh sách option JSON.</p>
-        <label class="field">
-          <span>Admin Token</span>
-          <input type="password" id="inputAdminToken" required placeholder="Nhập ADMIN_TOKEN...">
-        </label>
+        <div class="delete-item-summary">
+          <span class="delete-swatch" id="confirmDeleteSwatch"></span>
+          <strong id="confirmDeleteItemName"></strong>
+        </div>
+        <p class="delete-warning" id="confirmDeleteWarning">
+          Thao tác này sẽ lưu thay đổi ngay lập tức. Nếu máy chụp nào đang gán mục này để điều khiển, máy sẽ tạm giữ bản cũ cho tới khi bạn đổi lại trên máy.
+        </p>
       </div>
       <div class="modal-foot">
-        <button type="button" class="btn btn-danger-text" id="logoutBtn">Xóa token đã lưu</button>
-        <div class="modal-foot-right">
-          <button type="button" class="btn btn-ghost" data-close="authModal">Hủy</button>
-          <button type="submit" class="btn btn-primary">Xác nhận</button>
-        </div>
+        <button type="button" class="btn btn-quiet" id="confirmDeleteCancelBtn" data-close="confirmDeleteModal">Hủy</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteSubmitBtn">Đồng ý xóa</button>
       </div>
-    </form>
+    </div>
   </dialog>
 
   <div class="toast-region" id="toastRegion" aria-live="polite"></div>

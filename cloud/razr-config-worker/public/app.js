@@ -1,22 +1,25 @@
 import { createTranslator } from './i18n.js';
 
+const STOCK_ASSET_VER = '20261231';
+const RAZR2_AVARES_STEMS = new Set(['black-hole', 'miller', 'elevator', 'ps-pass']);
+
 const state = {
   lang: localStorage.getItem('razr_ui_lang') === 'ko' ? 'ko' : 'vi',
   authRequired: false,
   token: localStorage.getItem('razr_admin_token') || '',
   catalog: null,
-  draft: null, // { colors: [], razr2Options: [] }
-  activeTab: 'colors', // 'colors' | 'razr2' | 'export'
-  dirtySections: new Set(), // 'colors' | 'razr2'
+  draft: null, // { razr1: [], razr2: [], razr3: [] }
+  activeTab: 'razr1', // 'razr1' | 'razr2' | 'razr3' | 'sync'
+  dirtySections: new Set(), // 'razr1' | 'razr2' | 'razr3'
   stockImages: [],
-  mediaAssets: [],
-  colorsSearch: '',
-  razr2Search: '',
-  exportView: 'colors.json',
-  showApiKey: false,
+  search: { razr1: '', razr2: '', razr3: '' },
+  techView: 'razr1', // 'razr1' | 'razr2' | 'razr3' | 'merged'
   mediaCallback: null,
-  mediaTab: 'stock',
-  addItemDraft: { mode: 'colors', imageUrl: null, piPath: null },
+  mediaTab: 'device',
+  addItemDraft: { mode: 'razr1', imageUrl: null, piPath: null },
+  pendingDelete: null, // { section, index, name, color }
+  isSaving: false,
+  saveTimers: new Map(), // section -> timeoutId
 };
 
 const $ = (id) => document.getElementById(id);
@@ -27,59 +30,48 @@ function applyStaticI18n() {
   document.title = t('pageTitle');
   document.querySelectorAll('.lang-btn').forEach((b) => b.classList.toggle('active', b.dataset.lang === state.lang));
   const setText = (sel, key) => { const el = document.querySelector(sel); if (el) el.textContent = t(key); };
-  const setHtml = (sel, key) => { const el = document.querySelector(sel); if (el) el.innerHTML = t(key); };
 
-  setText('.brand-sub', 'brandSub');
+  document.querySelector('.lang-switch')?.setAttribute('aria-label', t('langAria'));
+  document.querySelector('.tab-bar')?.setAttribute('aria-label', t('tabsAria'));
   setText('#pageHeading', 'pageHeading');
-  setHtml('#heroNote', 'heroNote');
-  setText('#openMediaBtn .label-desktop', 'btnLibrary');
-  setText('#openMediaBtn .label-mobile', 'btnLibraryShort');
+  setText('#heroNote', 'heroNote');
   setText('#authBtn .label-desktop', 'btnAdmin');
   setText('#authBtn .label-mobile', 'btnAdminShort');
-  setText('#dirtyChip', 'dirtyBadge');
-  setText('#mobileSaveBtn', 'btnSaveNow');
-  setText('.mobile-save-info strong', 'mobileDirtyTitle');
-  setText('#tab-colors span', 'tabColors'); setText('#tab-colors small', 'tabColorsSub');
-  setText('#tab-razr2 span', 'tabRazr2'); setText('#tab-razr2 small', 'tabRazr2Sub');
-  setText('#tab-export span', 'tabExport'); setText('#tab-export small', 'tabExportSub');
-  document.querySelector('.tab-bar')?.setAttribute('aria-label', t('tabsAria'));
+  setText('#dirtyNotice', 'btnSaving');
 
-  setText('#mediaTabStock', 'mediaTabStock');
-  setText('#uploadLabel span', 'mediaUploadBtn');
-  setText('#mediaDropzone', 'mediaDropzone');
-  setText('#mediaCustomPane .field > span', 'mediaCustomLabel');
-  setHtml('#mediaCustomPane .field > small', 'mediaCustomHint');
-  if ($('customImageUrlInput')) $('customImageUrlInput').placeholder = t('customImageUrlPlaceholder');
-  setText('#clearImageBtn', 'removeImage');
-  setText('#applyCustomUrlBtn', 'btnApplyUrl');
-  setText('#mediaTabCustom', 'mediaTabCustom');
+  setText('#tab-razr1 .tab-title', 'tabRazr1'); setText('#tab-razr1 .tab-sub', 'tabRazr1Sub');
+  setText('#tab-razr2 .tab-title', 'tabRazr2'); setText('#tab-razr2 .tab-sub', 'tabRazr2Sub');
+  setText('#tab-razr3 .tab-title', 'tabRazr3'); setText('#tab-razr3 .tab-sub', 'tabRazr3Sub');
+  setText('#tab-sync .tab-title', 'tabSync'); setText('#tab-sync .tab-sub', 'tabSyncSub');
+
+  setText('#mediaTabDevice', 'mediaTabDevice');
+  setText('#deviceUploadHeading', 'deviceUploadHeading');
+  setText('#deviceUploadHint', 'deviceUploadHint');
+  setText('#uploadLabel', 'mediaUploadBtn');
 
   setText('#addItemPickImgBtn', 'chooseImage');
   setText('#addItemClearImgBtn', 'removeImage');
   setText('#addItemThumbBtn .thumb-overlay', 'chooseImage');
   $('addItemThumbBtn')?.setAttribute('title', t('chooseImageTitle'));
   $('inputItemColorPicker')?.setAttribute('aria-label', t('pickColorAria'));
+  setText('#addColorFieldLabel', 'addColorLabel');
+  setText('#addItemNoImgHint', 'addNoImgHint');
   setText('#addItemForm .modal-foot [data-close="addItemModal"]', 'cancel');
   setText('#authForm .modal-foot [data-close="authModal"]', 'cancel');
   document.querySelectorAll('.modal-head .icon-close').forEach((btn) => btn.setAttribute('aria-label', t('closeAria')));
 
-  const nmLbl = document.querySelector('#addItemForm label.field > span');
-  if (nmLbl) nmLbl.textContent = t('addNameLabel');
-  if ($('inputItemName')) $('inputItemName').placeholder = t('addNamePlaceholder');
-  setText('#addItemKeyField > span', 'addKeyLabel');
-  if ($('inputItemKey')) $('inputItemKey').placeholder = t('addKeyPlaceholder');
-  setHtml('#addItemKeyField > small', 'addKeyHint');
-  setText('label[for="inputItemHex"] span', 'addColorLabel');
-  setText('.add-item-preview-meta small', 'addNoImgHint');
-
-  setText('#authModal h2', 'authTitle');
-  setHtml('.auth-hint', 'authHint');
+  setText('#authTitle', 'authTitle');
+  setText('#authHint', 'authHint');
   if ($('inputAdminToken')) $('inputAdminToken').placeholder = t('adminTokenPlaceholder');
   setText('#logoutBtn', 'authLogout');
-  setText('#authForm button[type="submit"]', 'confirm');
+  setText('#authSubmitBtn', 'confirm');
 
-  if ($('mediaTabStock')) $('mediaTabStock').textContent = t('mediaTabStock', { n: state.stockImages.length || 20 });
-  if ($('mediaTabUploaded')) $('mediaTabUploaded').textContent = t('mediaTabUploaded', { n: state.mediaAssets.length });
+  setText('#confirmDeleteTitle', 'deleteModalTitle');
+  setText('#confirmDeleteWarning', 'deleteModalWarning');
+  setText('#confirmDeleteCancelBtn', 'cancel');
+  setText('#confirmDeleteSubmitBtn', 'btnConfirmDelete');
+
+  if ($('mediaTabStock')) $('mediaTabStock').textContent = t('mediaTabStock', { n: state.stockImages.length || 25 });
 }
 
 function setLanguage(lang) {
@@ -93,14 +85,24 @@ function setLanguage(lang) {
 }
 
 function slugifyKey(text) {
-  return String(text || '')
+  const base = String(text || '')
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/đ/g, 'd')
     .replace(/[^a-z0-9_-]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 48);
+    .slice(0, 40);
+  return base || `color-${Date.now().toString(36).slice(-5)}`;
+}
+
+function makeUniqueKey(name, list) {
+  const base = slugifyKey(name);
+  const used = new Set(list.map((c) => c.key.toLowerCase()));
+  if (!used.has(base)) return base;
+  let i = 2;
+  while (used.has(`${base}-${i}`)) i++;
+  return `${base}-${i}`;
 }
 
 function escapeHtml(str) {
@@ -120,19 +122,26 @@ function isHex(val) {
   return typeof val === 'string' && /^#[0-9a-fA-F]{6}$/.test(val.trim());
 }
 
-function resolveColorHex(keyOrHex, colors) {
+function resolveColorHex(keyOrHex, fallbackPalette) {
   if (isHex(keyOrHex)) return keyOrHex.toUpperCase();
-  const hit = (colors || []).find((c) => c.key.toLowerCase() === String(keyOrHex || '').toLowerCase());
+  const hit = (fallbackPalette || []).find((c) => c.key.toLowerCase() === String(keyOrHex || '').toLowerCase());
   return hit ? hit.color : '#85858C';
 }
 
 function resolveWebImage(path) {
   if (!path) return null;
-  if (path.startsWith('avares://CurtantControl/Assets/RazrII/miller.jpg')) return '/stock/miller.webp';
-  if (path.startsWith('avares://CurtantControl/Assets/RazrII/black-hole.jpg')) return '/stock/black-hole.webp';
+  if (path.startsWith('avares://CurtantControl/Assets/RazrII/')) {
+    const filename = path.slice('avares://CurtantControl/Assets/RazrII/'.length).split('?', 1)[0];
+    const stem = filename.replace(/\.(png|jpg|jpeg|webp)$/i, '');
+    return `/stock/${stem}.webp?v=${STOCK_ASSET_VER}`;
+  }
   if (path.startsWith('Backgrounds/')) {
-    const stem = path.slice('Backgrounds/'.length).replace(/\.(png|jpg|jpeg|webp)$/i, '');
-    return `/stock/${stem}.webp`;
+    const filename = path.slice('Backgrounds/'.length).split('?', 1)[0];
+    const stem = filename.replace(/\.(png|jpg|jpeg|webp)$/i, '');
+    return `/stock/${stem}.webp?v=${STOCK_ASSET_VER}`;
+  }
+  if (path.startsWith('/stock/') && !path.includes('?')) {
+    return `${path}?v=${STOCK_ASSET_VER}`;
   }
   return path;
 }
@@ -176,36 +185,34 @@ async function apiFetch(path, options = {}) {
   return data;
 }
 
-function markDirty(section) {
+function sectionLabel(sec) {
+  if (sec === 'razr1') return t('tabRazr1');
+  if (sec === 'razr2') return t('tabRazr2');
+  return t('tabRazr3');
+}
+
+function markDirty(section, options = {}) {
   state.dirtySections.add(section);
   updateDirtyUi();
+  scheduleAutoSave(section, options.immediate ? 0 : 450);
+}
+
+function scheduleAutoSave(section, delayMs) {
+  const existing = state.saveTimers.get(section);
+  if (existing) clearTimeout(existing);
+  const timer = setTimeout(() => {
+    state.saveTimers.delete(section);
+    saveDirtySections();
+  }, delayMs);
+  state.saveTimers.set(section, timer);
 }
 
 function updateDirtyUi() {
-  const hasDirty = state.dirtySections.size > 0;
-  $('dirtyChip').classList.toggle('hidden', !hasDirty);
-  const saveBtn = $('saveConfigBtn');
-  const mobileBar = $('mobileSaveBar');
-  const mobileBtn = $('mobileSaveBtn');
-  const mobileMeta = $('mobileSaveMeta');
-  if (mobileBar) {
-    mobileBar.classList.toggle('hidden', !hasDirty || !state.catalog);
-    if (hasDirty && mobileMeta) {
-      mobileMeta.textContent = t('mobileDirtyTabs', {
-        tabs: Array.from(state.dirtySections).map((s) => (s === 'colors' ? 'colors.json' : 'razr2-options.json')).join(', '),
-      });
-    }
-    if (mobileBtn) {
-      mobileBtn.disabled = !hasDirty;
-      mobileBtn.textContent = hasDirty ? t('btnSaveNow') : t('btnSaved');
-    }
-  }
-  saveBtn.disabled = !hasDirty;
-  saveBtn.textContent = !hasDirty
-    ? t('btnSaved')
-    : state.dirtySections.size > 1
-      ? t('btnSaveTabs', { n: state.dirtySections.size })
-      : t('btnSave');
+  const notice = $('dirtyNotice');
+  if (!notice) return;
+  const busy = state.isSaving || state.dirtySections.size > 0;
+  notice.classList.toggle('hidden', !busy);
+  notice.textContent = t('btnSaving');
 }
 
 function thumbHtml(imgUrl, fallbackColor, attr) {
@@ -237,7 +244,7 @@ async function init() {
       }
     }
     await loadCatalog();
-    await loadMedia();
+    renderMediaModal();
   } catch (err) {
     toast(t('errConnect', { msg: err.message }), 'err');
   }
@@ -247,8 +254,9 @@ async function loadCatalog() {
   const data = await apiFetch('/api/catalog');
   state.catalog = data.catalog;
   state.draft = {
-    colors: deepClone(data.catalog.colors || []),
-    razr2Options: deepClone(data.catalog.razr2Options || []),
+    razr1: deepClone(data.catalog.razr1Colors || []),
+    razr2: deepClone(data.catalog.razr2Options || []),
+    razr3: deepClone(data.catalog.razr3Colors || []),
   };
   state.dirtySections.clear();
   renderHeader();
@@ -256,20 +264,10 @@ async function loadCatalog() {
   updateDirtyUi();
 }
 
-async function loadMedia() {
-  try {
-    const data = await apiFetch('/api/media');
-    state.mediaAssets = data.assets || [];
-    renderMediaModal();
-  } catch {
-    // Non-fatal during unauthenticated startup
-  }
-}
-
 function renderHeader() {
   if (!state.catalog) return;
-  $('catalogVersion').textContent = `v${state.catalog.version}`;
-  $('catalogUpdated').textContent = `${t('updatedAt')} ${formatDate(state.catalog.updatedAt)}`;
+  const ver = t('versionLabel', { n: state.catalog.version });
+  $('catalogUpdated').textContent = `${ver} · ${t('updatedAt')} ${formatDate(state.catalog.updatedAt)}`;
 }
 
 function switchTab(tab) {
@@ -288,182 +286,177 @@ function switchTab(tab) {
 
 function renderActiveTab() {
   if (!state.catalog || !state.draft) return;
-  if (state.activeTab === 'colors') renderColorsTab();
-  if (state.activeTab === 'razr2') renderRazr2Tab();
-  if (state.activeTab === 'export') renderExportTab();
+  if (state.activeTab === 'razr1') renderColorSection('razr1');
+  if (state.activeTab === 'razr2') renderRazr2Section();
+  if (state.activeTab === 'razr3') renderColorSection('razr3');
+  if (state.activeTab === 'sync') renderSyncSection();
 }
 
-// ---------- COLORS TAB (colors.json shared by Razr I & 3) ----------
-function renderColorsTab() {
-  const panel = $('panel-colors');
-  const colors = state.draft.colors;
-  const q = state.colorsSearch.trim().toLowerCase();
-  const visible = colors
-    .map((c, idx) => ({ c, idx }))
-    .filter(({ c }) => !q || c.name.toLowerCase().includes(q) || c.key.toLowerCase().includes(q) || c.color.toLowerCase().includes(q));
+// ---------- RAZR I & RAZR III SECTIONS (independent lists) ----------
+function renderColorSection(section) {
+  const panel = $(`panel-${section}`);
+  const items = state.draft[section];
+  const query = state.search[section].trim().toLowerCase();
+  const visible = items
+    .map((item, idx) => ({ item, idx }))
+    .filter(({ item }) => !query || item.name.toLowerCase().includes(query) || item.color.toLowerCase().includes(query));
 
-  const cards =
+  const title = section === 'razr1' ? t('sectionRazr1Title') : t('sectionRazr3Title');
+  const desc = section === 'razr1' ? t('sectionRazr1Desc') : t('sectionRazr3Desc');
+
+  const tiles =
     visible.length === 0
-      ? `<div style="grid-column:1/-1;text-align:center;padding:28px;color:var(--ink-tertiary)">${t('noMatch')}</div>`
+      ? `<div class="empty-filter">${t('noMatch')}</div>`
       : visible
           .map(
-            ({ c, idx }) => `
-        <div class="catalog-card">
-          ${thumbHtml(c.previewImage, c.color, `data-c-img="${idx}"`)}
-          <div class="catalog-card-body">
-            <input class="input" style="height:32px;font-size:13px" maxlength="40" value="${escapeHtml(c.name)}" data-c-name="${idx}" placeholder="${escapeHtml(t('displayNamePlaceholder'))}">
-            <div class="catalog-card-row">
-              <input class="color-picker" style="width:30px;height:30px" type="color" value="${escapeHtml(c.color)}" data-c-picker="${idx}" aria-label="${escapeHtml(t('pickColorAria'))}">
-              <input class="input hex-input" style="height:30px;font-size:12px" maxlength="7" value="${escapeHtml(c.color)}" data-c-hex="${idx}" aria-label="${escapeHtml(t('hexCodeAria'))}">
+            ({ item, idx }) => `
+        <article class="option-tile">
+          ${thumbHtml(item.previewImage, item.color, `data-img="${idx}"`)}
+          <div class="tile-body">
+            <input class="input tile-name" type="text" maxlength="40" value="${escapeHtml(item.name)}" data-name="${idx}" placeholder="${escapeHtml(t('displayNamePlaceholder'))}">
+            <div class="color-group">
+              <input class="color-picker" type="color" value="${escapeHtml(item.color)}" data-picker="${idx}" aria-label="${escapeHtml(t('pickColorAria'))}">
+              <input class="input hex-input" type="text" maxlength="7" value="${escapeHtml(item.color)}" data-hex="${idx}" aria-label="${escapeHtml(t('hexCodeAria'))}">
             </div>
-            <div class="catalog-card-foot">
-              <span class="key-tag">${escapeHtml(c.key)}</span>
-              <button type="button" class="btn-danger-text" style="border:none;cursor:pointer;font-size:11.5px;border-radius:4px" data-c-del="${idx}">${t('delete')}</button>
+            <div class="tile-foot">
+              <span class="tile-meta">${item.previewImage ? t('hasPhoto') : t('noPhoto')}</span>
+              <button type="button" class="btn-danger-text" data-del="${idx}">${t('delete')}</button>
             </div>
           </div>
-        </div>`
+        </article>`
           )
           .join('');
 
   panel.innerHTML = `
-    <div class="surface-card">
-      <div class="card-head">
-        <div>
-          <h2>${t('colorsCardTitle', { n: colors.length })}</h2>
-          <p>${t('colorsCardDesc')}</p>
-        </div>
-        <div class="catalog-toolbar">
-          <input class="input" style="width:200px;height:32px" type="search" id="colorsSearchInput" placeholder="${escapeHtml(t('colorsFilterPlaceholder'))}" value="${escapeHtml(state.colorsSearch)}">
-          <button type="button" class="btn btn-primary btn-sm" id="addColorBtn">${t('btnAddColor')}</button>
-        </div>
+    <div class="section-bar">
+      <div class="section-heading">
+        <h2>${title} (${items.length})</h2>
+        <p>${desc}</p>
       </div>
-      <div class="card-body">
-        <div class="catalog-list">${cards}</div>
+      <div class="section-controls">
+        <input class="search-input" type="search" id="${section}Search" placeholder="${escapeHtml(t('searchColorPlaceholder'))}" value="${escapeHtml(state.search[section])}">
+        <button type="button" class="btn btn-primary" id="${section}AddBtn">${t('btnAddColor')}</button>
       </div>
     </div>
+    <div class="option-grid">${tiles}</div>
   `;
 
-  panel.querySelectorAll('[data-c-name]').forEach((inp) => {
+  panel.querySelectorAll('[data-name]').forEach((inp) => {
     inp.addEventListener('input', () => {
-      colors[Number(inp.dataset.cName)].name = inp.value;
-      markDirty('colors');
+      items[Number(inp.dataset.name)].name = inp.value;
+      markDirty(section);
     });
   });
 
-  panel.querySelectorAll('[data-c-picker]').forEach((inp) => {
+  panel.querySelectorAll('[data-picker]').forEach((inp) => {
     inp.addEventListener('input', () => {
-      const idx = Number(inp.dataset.cPicker);
+      const idx = Number(inp.dataset.picker);
       const val = inp.value.toUpperCase();
-      colors[idx].color = val;
-      markDirty('colors');
-      const hexInp = panel.querySelector(`[data-c-hex="${idx}"]`);
-      if (hexInp) hexInp.value = val;
+      items[idx].color = val;
+      markDirty(section);
+      const hexEl = panel.querySelector(`[data-hex="${idx}"]`);
+      if (hexEl) hexEl.value = val;
     });
   });
 
-  panel.querySelectorAll('[data-c-hex]').forEach((inp) => {
+  panel.querySelectorAll('[data-hex]').forEach((inp) => {
     inp.addEventListener('input', () => {
       const v = inp.value.trim().toUpperCase();
       if (!isHex(v)) return;
-      const idx = Number(inp.dataset.cHex);
-      colors[idx].color = v;
-      markDirty('colors');
-      const picker = panel.querySelector(`[data-c-picker="${idx}"]`);
-      if (picker) picker.value = v;
+      const idx = Number(inp.dataset.hex);
+      items[idx].color = v;
+      markDirty(section);
+      const pickerEl = panel.querySelector(`[data-picker="${idx}"]`);
+      if (pickerEl) pickerEl.value = v;
     });
   });
 
-  panel.querySelectorAll('[data-c-img]').forEach((btn) => {
+  panel.querySelectorAll('[data-img]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const c = colors[Number(btn.dataset.cImg)];
-      openMediaPicker(t('pickImgTitle', { name: c.name }), c.previewImage, (url, piPath) => {
-        c.previewImage = url;
-        c.piPath = piPath ?? null;
-        markDirty('colors');
-        renderColorsTab();
+      const item = items[Number(btn.dataset.img)];
+      openMediaPicker(t('pickImgTitle', { name: item.name }), item.previewImage, (url, piPath) => {
+        item.previewImage = url;
+        item.piPath = piPath ?? null;
+        markDirty(section, { immediate: true });
+        renderColorSection(section);
       });
     });
   });
 
-  panel.querySelectorAll('[data-c-del]').forEach((btn) => {
+  panel.querySelectorAll('[data-del]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (colors.length <= 1) {
+      if (items.length <= 1) {
         toast(t('errMinItem'), 'err');
         return;
       }
-      colors.splice(Number(btn.dataset.cDel), 1);
-      markDirty('colors');
-      renderColorsTab();
+      const idx = Number(btn.dataset.del);
+      openDeleteConfirm(section, idx, items[idx]);
     });
   });
 
-  $('colorsSearchInput').addEventListener('input', (e) => {
-    state.colorsSearch = e.target.value;
+  $(`${section}Search`).addEventListener('input', (e) => {
+    state.search[section] = e.target.value;
     const pos = e.target.selectionStart;
-    renderColorsTab();
-    const next = $('colorsSearchInput');
+    renderColorSection(section);
+    const next = $(`${section}Search`);
     next.focus();
     next.setSelectionRange(pos, pos);
   });
 
-  $('addColorBtn').addEventListener('click', () => openAddItemModal('colors'));
+  $(`${section}AddBtn`).addEventListener('click', () => openAddItemModal(section));
 }
 
-// ---------- RAZR II TAB (razr2-options.json) ----------
-function renderRazr2Tab() {
+// ---------- RAZR II SECTION (rooms) ----------
+function renderRazr2Section() {
   const panel = $('panel-razr2');
-  const options = state.draft.razr2Options;
-  const colors = state.draft.colors;
-  const q = state.razr2Search.trim().toLowerCase();
-  const visible = options
-    .map((o, idx) => ({ o, idx }))
-    .filter(({ o }) => !q || o.name.toLowerCase().includes(q) || o.color.toLowerCase().includes(q));
+  const items = state.draft.razr2;
+  const paletteRef = state.draft.razr1;
+  const query = state.search.razr2.trim().toLowerCase();
+  const visible = items
+    .map((item, idx) => ({ item, idx }))
+    .filter(({ item }) => !query || item.name.toLowerCase().includes(query) || item.color.toLowerCase().includes(query));
 
-  const cards =
+  const tiles =
     visible.length === 0
-      ? `<div style="grid-column:1/-1;text-align:center;padding:28px;color:var(--ink-tertiary)">${t('noMatch')}</div>`
+      ? `<div class="empty-filter">${t('noMatch')}</div>`
       : visible
-          .map(({ o, idx }) => {
-            const hex = resolveColorHex(o.color, colors);
+          .map(({ item, idx }) => {
+            const hex = resolveColorHex(item.color, paletteRef);
             return `
-        <div class="catalog-card">
-          ${thumbHtml(o.previewImage, hex, `data-r2-img="${idx}"`)}
-          <div class="catalog-card-body">
-            <input class="input" style="height:32px;font-size:13px" maxlength="40" value="${escapeHtml(o.name)}" data-r2-name="${idx}" placeholder="${escapeHtml(t('roomNamePlaceholder'))}">
-            <div class="catalog-card-row">
-              <input class="color-picker" style="width:30px;height:30px" type="color" value="${escapeHtml(hex)}" data-r2-picker="${idx}" aria-label="${escapeHtml(t('pickColorAria'))}">
-              <input class="input hex-input" style="height:30px;font-size:12px;text-transform:none" maxlength="64" value="${escapeHtml(o.color)}" data-r2-color="${idx}" placeholder="${escapeHtml(t('colorKeyOrHexPlaceholder'))}">
+        <article class="option-tile">
+          ${thumbHtml(item.previewImage, hex, `data-r2-img="${idx}"`)}
+          <div class="tile-body">
+            <input class="input tile-name" type="text" maxlength="40" value="${escapeHtml(item.name)}" data-r2-name="${idx}" placeholder="${escapeHtml(t('roomNamePlaceholder'))}">
+            <div class="color-group">
+              <input class="color-picker" type="color" value="${escapeHtml(hex)}" data-r2-picker="${idx}" aria-label="${escapeHtml(t('pickColorAria'))}">
+              <input class="input hex-input" type="text" maxlength="64" value="${escapeHtml(item.color)}" data-r2-color="${idx}" placeholder="${escapeHtml(t('colorCodePlaceholder'))}">
             </div>
-            <div class="catalog-card-foot">
-              <span class="key-tag">${escapeHtml(hex)}</span>
-              <button type="button" class="btn-danger-text" style="border:none;cursor:pointer;font-size:11.5px;border-radius:4px" data-r2-del="${idx}">${t('delete')}</button>
+            <div class="tile-foot">
+              <span class="tile-meta">${item.previewImage ? t('hasPhoto') : t('noPhoto')}</span>
+              <button type="button" class="btn-danger-text" data-r2-del="${idx}">${t('delete')}</button>
             </div>
           </div>
-        </div>`;
+        </article>`;
           })
           .join('');
 
   panel.innerHTML = `
-    <div class="surface-card">
-      <div class="card-head">
-        <div>
-          <h2>${t('r2CardTitle', { n: options.length })}</h2>
-          <p>${t('r2CardDesc')}</p>
-        </div>
-        <div class="catalog-toolbar">
-          <input class="input" style="width:200px;height:32px" type="search" id="r2SearchInput" placeholder="${escapeHtml(t('r2FilterPlaceholder'))}" value="${escapeHtml(state.razr2Search)}">
-          <button type="button" class="btn btn-primary btn-sm" id="addR2OptionBtn">${t('btnAddOption')}</button>
-        </div>
+    <div class="section-bar">
+      <div class="section-heading">
+        <h2>${t('sectionRazr2Title')} (${items.length})</h2>
+        <p>${t('sectionRazr2Desc')}</p>
       </div>
-      <div class="card-body">
-        <div class="catalog-list">${cards}</div>
+      <div class="section-controls">
+        <input class="search-input" type="search" id="razr2Search" placeholder="${escapeHtml(t('searchRoomPlaceholder'))}" value="${escapeHtml(state.search.razr2)}">
+        <button type="button" class="btn btn-primary" id="razr2AddBtn">${t('btnAddRoom')}</button>
       </div>
     </div>
+    <div class="option-grid">${tiles}</div>
   `;
 
   panel.querySelectorAll('[data-r2-name]').forEach((inp) => {
     inp.addEventListener('input', () => {
-      options[Number(inp.dataset.r2Name)].name = inp.value;
+      items[Number(inp.dataset.r2Name)].name = inp.value;
       markDirty('razr2');
     });
   });
@@ -472,7 +465,7 @@ function renderRazr2Tab() {
     inp.addEventListener('input', () => {
       const idx = Number(inp.dataset.r2Picker);
       const val = inp.value.toUpperCase();
-      options[idx].color = val;
+      items[idx].color = val;
       markDirty('razr2');
       const txt = panel.querySelector(`[data-r2-color="${idx}"]`);
       if (txt) txt.value = val;
@@ -482,238 +475,306 @@ function renderRazr2Tab() {
   panel.querySelectorAll('[data-r2-color]').forEach((inp) => {
     inp.addEventListener('input', () => {
       const idx = Number(inp.dataset.r2Color);
-      options[idx].color = inp.value.trim();
+      items[idx].color = inp.value.trim();
       markDirty('razr2');
       const picker = panel.querySelector(`[data-r2-picker="${idx}"]`);
-      if (picker) picker.value = resolveColorHex(options[idx].color, colors);
+      if (picker) picker.value = resolveColorHex(items[idx].color, paletteRef);
     });
   });
 
   panel.querySelectorAll('[data-r2-img]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const o = options[Number(btn.dataset.r2Img)];
-      openMediaPicker(t('pickImgTitle', { name: o.name }), o.previewImage, (url, piPath) => {
-        o.previewImage = url;
-        o.piPath = piPath ?? null;
-        markDirty('razr2');
-        renderRazr2Tab();
+      const item = items[Number(btn.dataset.r2Img)];
+      openMediaPicker(t('pickImgTitle', { name: item.name }), item.previewImage, (url, piPath) => {
+        item.previewImage = url;
+        item.piPath = piPath ?? null;
+        markDirty('razr2', { immediate: true });
+        renderRazr2Section();
       });
     });
   });
 
   panel.querySelectorAll('[data-r2-del]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (options.length <= 1) {
+      if (items.length <= 1) {
         toast(t('errMinItem'), 'err');
         return;
       }
-      options.splice(Number(btn.dataset.r2Del), 1);
-      markDirty('razr2');
-      renderRazr2Tab();
+      const idx = Number(btn.dataset.r2Del);
+      openDeleteConfirm('razr2', idx, items[idx]);
     });
   });
 
-  $('r2SearchInput').addEventListener('input', (e) => {
-    state.razr2Search = e.target.value;
+  $('razr2Search').addEventListener('input', (e) => {
+    state.search.razr2 = e.target.value;
     const pos = e.target.selectionStart;
-    renderRazr2Tab();
-    const next = $('r2SearchInput');
+    renderRazr2Section();
+    const next = $('razr2Search');
     next.focus();
     next.setSelectionRange(pos, pos);
   });
 
-  $('addR2OptionBtn').addEventListener('click', () => openAddItemModal('razr2'));
+  $('razr2AddBtn').addEventListener('click', () => openAddItemModal('razr2'));
 }
 
-// ---------- EXPORT & API TAB ----------
-function buildClientExport(view) {
-  const origin = location.origin;
-  const resolvePi = (img, piPath) => {
-    if (img && img.startsWith('/api/media/')) return `${origin}${img}`;
-    if (piPath) return piPath;
-    if (!img) return undefined;
-    if (img.startsWith('/stock/')) {
-      const stem = img.slice('/stock/'.length).replace(/\.webp$/i, '');
-      return stem === 'black-hole' || stem === 'miller'
-        ? `avares://CurtantControl/Assets/RazrII/${stem}.jpg`
-        : `Backgrounds/${stem}.png`;
-    }
-    return img;
-  };
-  if (view === 'colors.json') {
-    return {
-      Colors: state.draft.colors.map((c) => {
-        const p = resolvePi(c.previewImage, c.piPath);
-        return p ? { Key: c.key, Name: c.name, Color: c.color, PreviewImage: p } : { Key: c.key, Name: c.name, Color: c.color };
-      }),
-    };
+// ---------- SYNC TAB (friendly non-dev guide + collapsible technical export) ----------
+function resolveExportImg(img, piPath, origin) {
+  if (img && img.startsWith('/api/media/')) return `${origin}${img}`;
+  if (piPath) return piPath;
+  if (!img) return undefined;
+  if (img.startsWith('/stock/')) {
+    const cleanPath = img.split('?', 1)[0];
+    const stem = cleanPath.slice('/stock/'.length).replace(/\.webp$/i, '');
+    return RAZR2_AVARES_STEMS.has(stem)
+      ? `avares://CurtantControl/Assets/RazrII/${stem}.jpg`
+      : `Backgrounds/${stem}.png`;
   }
-  return state.draft.razr2Options.map((o) => {
-    const p = resolvePi(o.previewImage, o.piPath);
-    return p ? { Name: o.name, Color: o.color, PreviewImage: p } : { Name: o.name, Color: o.color };
-  });
+  return img;
 }
 
-function renderExportTab() {
+function buildTechExport(view) {
   const origin = location.origin;
-  const panel = $('panel-export');
-  const files = ['colors.json', 'razr2-options.json'];
-  const jsonText = JSON.stringify(buildClientExport(state.exportView), null, 2);
-  const syncJson = JSON.stringify({ WorkerUrl: origin, AutoSyncOnStartup: true }, null, 2);
-  const curlCmd = `curl -sSf "${origin}/api/catalog/bundle" -o /tmp/razr-catalog.json`;
+  const mapColors = (list) => ({
+    Colors: list.map((c) => {
+      const p = resolveExportImg(c.previewImage, c.piPath, origin);
+      return p ? { Key: c.key, Name: c.name, Color: c.color, PreviewImage: p } : { Key: c.key, Name: c.name, Color: c.color };
+    }),
+  });
+
+  if (view === 'razr1') return { file: 'razr1-colors.json', data: mapColors(state.draft.razr1) };
+  if (view === 'razr3') return { file: 'razr3-colors.json', data: mapColors(state.draft.razr3) };
+  if (view === 'merged') {
+    const merged = new Map();
+    state.draft.razr1.forEach((c) => merged.set(c.key, c));
+    state.draft.razr3.forEach((c) => { if (!merged.has(c.key)) merged.set(c.key, c); });
+    return { file: 'colors.json', data: mapColors(Array.from(merged.values())) };
+  }
+  return {
+    file: 'razr2-options.json',
+    data: state.draft.razr2.map((o) => {
+      const p = resolveExportImg(o.previewImage, o.piPath, origin);
+      return p ? { Name: o.name, Color: o.color, PreviewImage: p } : { Name: o.name, Color: o.color };
+    }),
+  };
+}
+
+function renderSyncSection() {
+  const origin = location.origin;
+  const panel = $('panel-sync');
+  const exp = buildTechExport(state.techView);
+  const jsonText = JSON.stringify(exp.data, null, 2);
+
+  const views = [
+    { id: 'razr1', label: t('techTabR1') },
+    { id: 'razr2', label: t('techTabR2') },
+    { id: 'razr3', label: t('techTabR3') },
+    { id: 'merged', label: t('techTabMerged') },
+  ];
 
   panel.innerHTML = `
-    <div class="export-stack">
-      <div class="surface-card">
-        <div class="card-head">
-          <div>
-            <h2>${t('exportKeyTitle')}</h2>
-            <p>${t('exportKeyDesc')}</p>
-          </div>
-          <button type="button" class="btn btn-primary btn-sm" id="copyUrlBtn">${t('btnCopyUrl')}</button>
-        </div>
-        <div class="card-body">
-          <div class="api-key-box">
-            <code>${escapeHtml(origin)}</code>
-          </div>
-          <p class="preview-note" style="margin-bottom:8px">${t('exportCurlHint')}</p>
-          <pre class="code-block">${escapeHtml(curlCmd)}</pre>
-          <p class="preview-note" style="margin:12px 0 8px">${t('exportAppHint')}</p>
-          <pre class="code-block">${escapeHtml(syncJson)}</pre>
-          <div style="margin-top:8px"><button type="button" class="btn btn-ghost btn-sm" id="copySyncJsonBtn">${t('btnCopySyncJson')}</button></div>
-        </div>
+    <div class="sync-layout">
+      <div class="sync-block">
+        <h2>${t('syncGuideTitle')}</h2>
+        <p>${t('syncGuideDesc')}</p>
+        <ol class="step-list">
+          <li><span class="step-num">1</span><span>${t('syncStep1')}</span></li>
+          <li><span class="step-num">2</span><span>${t('syncStep2')}</span></li>
+          <li><span class="step-num">3</span><span>${t('syncStep3')}</span></li>
+        </ol>
       </div>
 
-      <div class="surface-card">
-        <div class="card-head">
-          <div class="segmented">
-            ${files.map((f) => `<button type="button" class="seg-btn ${state.exportView === f ? 'active' : ''}" data-exp-view="${f}">${f}</button>`).join('')}
-          </div>
-          <div class="catalog-toolbar">
-            <button type="button" class="btn btn-ghost btn-sm" id="copyJsonBtn">${t('btnCopyJson')}</button>
-            <button type="button" class="btn btn-primary btn-sm" id="downloadJsonBtn">${t('btnDownload', { file: escapeHtml(state.exportView) })}</button>
-          </div>
+      <div class="sync-block">
+        <h2>${t('syncLinkTitle')}</h2>
+        <p>${t('syncLinkDesc')}</p>
+        <div class="url-box">
+          <span class="url-value">${escapeHtml(origin)}</span>
+          <button type="button" class="btn btn-primary" id="copyUrlBtn">${t('btnCopyUrl')}</button>
         </div>
-        <div class="card-body">
-          <pre class="code-block">${escapeHtml(jsonText)}</pre>
-        </div>
+        <p class="sync-note">${t('syncNote')}</p>
       </div>
     </div>
+
+    <details class="tech-details" id="techDetails">
+      <summary>${t('techSummary')}</summary>
+      <div class="tech-body">
+        <div class="tech-toolbar">
+          <div class="segmented">
+            ${views.map((v) => `<button type="button" class="seg-btn ${state.techView === v.id ? 'active' : ''}" data-tech-view="${v.id}">${v.label}</button>`).join('')}
+          </div>
+          <div class="section-controls">
+            <button type="button" class="btn btn-quiet" id="copyJsonBtn">${t('btnCopyJson')}</button>
+            <button type="button" class="btn btn-primary" id="downloadJsonBtn">${t('btnDownload', { file: escapeHtml(exp.file) })}</button>
+          </div>
+        </div>
+        <pre class="code-block">${escapeHtml(jsonText)}</pre>
+      </div>
+    </details>
   `;
 
   $('copyUrlBtn').addEventListener('click', async () => {
     await navigator.clipboard.writeText(origin);
-    toast(t('toastCopied', { name: 'Worker URL' }), 'ok');
+    toast(t('toastCopied', { name: origin }), 'ok');
   });
-  $('copySyncJsonBtn').addEventListener('click', async () => {
-    await navigator.clipboard.writeText(syncJson);
-    toast(t('toastCopied', { name: 'cloud-sync.json' }), 'ok');
-  });
-  panel.querySelectorAll('[data-exp-view]').forEach((btn) => {
+
+  panel.querySelectorAll('[data-tech-view]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.exportView = btn.dataset.expView;
-      renderExportTab();
+      state.techView = btn.dataset.techView;
+      const wasOpen = $('techDetails')?.open;
+      renderSyncSection();
+      if (wasOpen && $('techDetails')) $('techDetails').open = true;
     });
   });
+
   $('copyJsonBtn').addEventListener('click', async () => {
     await navigator.clipboard.writeText(jsonText);
-    toast(t('toastCopied', { name: state.exportView }), 'ok');
+    toast(t('toastCopied', { name: exp.file }), 'ok');
   });
+
   $('downloadJsonBtn').addEventListener('click', () => {
     const blob = new Blob([jsonText + '\n'], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = state.exportView;
+    a.download = exp.file;
     a.click();
     URL.revokeObjectURL(a.href);
   });
 }
 
-// ---------- Save ----------
+// ---------- Auto-save ----------
 async function saveDirtySections() {
-  if (!state.catalog || state.dirtySections.size === 0) return;
-  const targets = Array.from(state.dirtySections);
+  if (!state.catalog || state.isSaving || state.dirtySections.size === 0) return;
 
-  $('saveConfigBtn').disabled = true;
-  $('saveConfigBtn').textContent = t('btnSaving');
-  if ($('mobileSaveBtn')) {
-    $('mobileSaveBtn').disabled = true;
-    $('mobileSaveBtn').textContent = t('btnSaving');
-  }
+  for (const timer of state.saveTimers.values()) clearTimeout(timer);
+  state.saveTimers.clear();
+
+  state.isSaving = true;
+  updateDirtyUi();
+
   try {
     let latest = state.catalog;
-    for (const section of targets) {
-      const payload = section === 'colors' ? state.draft.colors : state.draft.razr2Options;
-      const data = await apiFetch(`/api/catalog/${section}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      latest = data.catalog;
+    const savedTabs = [];
+    while (state.dirtySections.size > 0) {
+      const section = state.dirtySections.values().next().value;
+      const payload = deepClone(state.draft[section]);
       state.dirtySections.delete(section);
+
+      try {
+        const data = await apiFetch(`/api/catalog/${section}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        latest = data.catalog;
+        state.catalog = latest;
+        if (!savedTabs.includes(section)) savedTabs.push(section);
+      } catch (err) {
+        state.dirtySections.add(section);
+        toast(err.message, 'err');
+        break;
+      }
     }
+    renderHeader();
+    if (savedTabs.length > 0 && state.dirtySections.size === 0) {
+      toast(t('toastSaved', { tabs: savedTabs.map(sectionLabel).join(', ') }), 'ok');
+    }
+  } finally {
+    state.isSaving = false;
+    updateDirtyUi();
+  }
+}
+
+// ---------- Delete confirmation (saves immediately on confirm) ----------
+function openDeleteConfirm(section, index, item) {
+  if (!item) return;
+  state.pendingDelete = {
+    section,
+    index,
+    name: item.name || item.key || '',
+    color: item.color || '#6B7280',
+  };
+  $('confirmDeleteItemName').textContent = state.pendingDelete.name;
+  $('confirmDeleteSwatch').style.background = state.pendingDelete.color;
+  $('confirmDeleteSubmitBtn').disabled = false;
+  $('confirmDeleteSubmitBtn').textContent = t('btnConfirmDelete');
+  $('confirmDeleteCancelBtn').disabled = false;
+  $('confirmDeleteModal').showModal();
+}
+
+async function confirmDeletePending() {
+  const pending = state.pendingDelete;
+  if (!pending || !state.draft) return;
+  const { section, index, name } = pending;
+  const items = state.draft[section];
+  if (!Array.isArray(items) || items.length <= 1) {
+    toast(t('errMinItem'), 'err');
+    $('confirmDeleteModal').close();
+    return;
+  }
+
+  const prevList = deepClone(items);
+  const nextList = deepClone(items);
+  nextList.splice(index, 1);
+
+  $('confirmDeleteSubmitBtn').disabled = true;
+  $('confirmDeleteSubmitBtn').textContent = t('btnDeleting');
+  $('confirmDeleteCancelBtn').disabled = true;
+
+  try {
+    const data = await apiFetch(`/api/catalog/${section}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(nextList),
+    });
+    const latest = data.catalog;
     state.catalog = latest;
-    state.draft = {
-      colors: deepClone(latest.colors),
-      razr2Options: deepClone(latest.razr2Options),
-    };
+    state.draft[section] = deepClone(
+      section === 'razr2' ? (latest.razr2Options || []) : (latest[`${section}Colors`] || []),
+    );
+    state.dirtySections.delete(section);
+    state.pendingDelete = null;
+    $('confirmDeleteModal').close();
     renderHeader();
     renderActiveTab();
-    toast(t('toastSaved', { tabs: targets.map((s) => (s === 'colors' ? 'colors.json' : 'razr2-options.json')).join(', ') }), 'ok');
+    toast(t('toastDeleted', { name }), 'ok');
   } catch (err) {
+    state.draft[section] = prevList;
     toast(err.message, 'err');
+    $('confirmDeleteSubmitBtn').disabled = false;
+    $('confirmDeleteSubmitBtn').textContent = t('btnConfirmDelete');
+    $('confirmDeleteCancelBtn').disabled = false;
   } finally {
     updateDirtyUi();
   }
 }
 
-// ---------- Media Library & Picker ----------
-function openMediaPicker(title, currentUrl, callback) {
+// ---------- Image Picker (Device upload tab 1 + Stock tab 2) ----------
+function openMediaPicker(title, _currentUrl, callback) {
   state.mediaCallback = callback;
   $('mediaModalTitle').textContent = title;
-  $('customImageUrlInput').value = currentUrl || '';
-  $('clearImageBtn').classList.toggle('hidden', !callback);
-  $('applyCustomUrlBtn').classList.toggle('hidden', !callback);
+  setMediaTab('device');
   renderMediaModal();
   $('mediaModal').showModal();
 }
 
 function setMediaTab(tab) {
-  state.mediaTab = tab;
-  document.querySelectorAll('[data-media-tab]').forEach((b) => b.classList.toggle('active', b.dataset.mediaTab === tab));
-  $('mediaGridStock').classList.toggle('hidden', tab !== 'stock');
-  $('mediaGridUploaded').classList.toggle('hidden', tab !== 'uploaded');
-  $('mediaCustomPane').classList.toggle('hidden', tab !== 'custom');
+  const nextTab = tab === 'stock' ? 'stock' : 'device';
+  state.mediaTab = nextTab;
+  document.querySelectorAll('[data-media-tab]').forEach((b) => b.classList.toggle('active', b.dataset.mediaTab === nextTab));
+  $('mediaDevicePane').classList.toggle('hidden', nextTab !== 'device');
+  $('mediaGridStock').classList.toggle('hidden', nextTab !== 'stock');
 }
 
 function renderMediaModal() {
-  $('mediaTabStock').textContent = t('mediaTabStock', { n: state.stockImages.length || 20 });
-  $('mediaTabUploaded').textContent = t('mediaTabUploaded', { n: state.mediaAssets.length });
+  $('mediaTabStock').textContent = t('mediaTabStock', { n: state.stockImages.length || 25 });
   $('mediaGridStock').innerHTML = state.stockImages
     .map(
       (img) => `
       <div class="media-tile">
-        <img class="media-tile-img" src="${escapeHtml(img.url)}" alt="${escapeHtml(img.label)}" data-pick-stock="${escapeHtml(img.id)}" loading="lazy">
+        <img class="media-tile-img" src="${escapeHtml(resolveWebImage(img.url))}" alt="${escapeHtml(img.label)}" data-pick-stock="${escapeHtml(img.id)}" loading="lazy">
         <div class="media-tile-foot"><span>${escapeHtml(img.label)}</span></div>
       </div>`
     )
     .join('');
-
-  $('mediaGridUploaded').innerHTML =
-    state.mediaAssets.length === 0
-      ? `<div style="grid-column:1/-1;text-align:center;padding:24px;color:var(--ink-tertiary)">${t('mediaEmptyUploaded')}</div>`
-      : state.mediaAssets
-          .map(
-            (asset) => `
-          <div class="media-tile">
-            <img class="media-tile-img" src="${escapeHtml(asset.url)}" alt="${escapeHtml(asset.filename)}" data-pick-r2="${escapeHtml(asset.url)}" loading="lazy">
-            <div class="media-tile-foot">
-              <span title="${escapeHtml(asset.filename)}">${escapeHtml(asset.filename)}</span>
-              <button type="button" class="btn-danger-text" style="border:none;cursor:pointer;padding:2px 4px;font-size:11px" data-del-media="${escapeHtml(asset.id)}" title="${escapeHtml(t('deleteImageTitle'))}">×</button>
-            </div>
-          </div>`
-          )
-          .join('');
 
   $('mediaGridStock').querySelectorAll('[data-pick-stock]').forEach((img) => {
     img.addEventListener('click', () => {
@@ -722,29 +783,6 @@ function renderMediaModal() {
       if (!found) return;
       state.mediaCallback(found.url, found.piPath);
       $('mediaModal').close();
-    });
-  });
-
-  $('mediaGridUploaded').querySelectorAll('[data-pick-r2]').forEach((img) => {
-    img.addEventListener('click', () => {
-      if (!state.mediaCallback) return;
-      state.mediaCallback(img.dataset.pickR2, null);
-      $('mediaModal').close();
-    });
-  });
-
-  $('mediaGridUploaded').querySelectorAll('[data-del-media]').forEach((btn) => {
-    btn.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      if (!confirm(t('confirmDeleteMedia'))) return;
-      try {
-        await apiFetch(`/api/media/${encodeURIComponent(btn.dataset.delMedia)}`, { method: 'DELETE' });
-        state.mediaAssets = state.mediaAssets.filter((a) => a.id !== btn.dataset.delMedia);
-        renderMediaModal();
-        toast(t('toastMediaDeleted'), 'ok');
-      } catch (err) {
-        toast(err.message, 'err');
-      }
     });
   });
 }
@@ -780,9 +818,6 @@ async function uploadMediaFile(file) {
     const form = new FormData();
     form.append('file', optimized);
     const data = await apiFetch('/api/media', { method: 'POST', body: form });
-    state.mediaAssets.unshift(data.asset);
-    setMediaTab('uploaded');
-    renderMediaModal();
     if (state.mediaCallback) {
       state.mediaCallback(data.asset.url, null);
       $('mediaModal').close();
@@ -802,13 +837,13 @@ function syncAddItemThumb() {
   const label = $('addItemPreviewLabel');
   const clearBtn = $('addItemClearImgBtn');
   const hex = $('inputItemHex').value.trim().toUpperCase();
-  const safeHex = isHex(hex) ? hex : '#C81E2B';
+  const safeHex = isHex(hex) ? hex : '#E11D48';
   thumb.style.background = safeHex;
   const resolved = resolveWebImage(state.addItemDraft.imageUrl);
   if (resolved) {
     img.src = resolved;
     img.classList.remove('hidden');
-    label.textContent = state.addItemDraft.imageUrl.split('/').pop() || t('addSelectedImg');
+    label.textContent = t('addSelectedImg');
     clearBtn.classList.remove('hidden');
   } else {
     img.removeAttribute('src');
@@ -825,16 +860,20 @@ function openAddItemModal(mode) {
   if (!state.draft) return;
   state.addItemDraft = { mode, imageUrl: null, piPath: null };
   const isR2 = mode === 'razr2';
-  $('addItemModalTitle').textContent = isR2 ? t('addTitleRazr2') : t('addTitleColors');
-  $('submitAddItemBtn').textContent = isR2 ? t('addSubmitOption') : t('addSubmitColor');
-  $('addItemKeyField').classList.toggle('hidden', isR2);
+  const titleMap = {
+    razr1: t('addTitleRazr1'),
+    razr2: t('addTitleRazr2'),
+    razr3: t('addTitleRazr3'),
+  };
+  $('addItemModalTitle').textContent = titleMap[mode];
+  $('submitAddItemBtn').textContent = isR2 ? t('addSubmitRoom') : t('addSubmitColor');
+  $('addNameFieldLabel').textContent = isR2 ? t('addNameRoomLabel') : t('addNameColorLabel');
+  $('inputItemName').placeholder = isR2 ? t('addNameRoomPlaceholder') : t('addNameColorPlaceholder');
   $('inputItemName').value = '';
-  $('inputItemKey').value = '';
-  $('inputItemKey').dataset.touched = '';
-  $('inputItemColorPicker').value = '#C81E2B';
-  $('inputItemHex').value = '#C81E2B';
+  $('inputItemColorPicker').value = '#E11D48';
+  $('inputItemHex').value = '#E11D48';
 
-  const quickPalette = ['#C81E2B', '#D989AE', '#60BCD5', '#42AD6A', '#9580D5', '#233A73', '#F4D35E', '#C5A04A', '#865E46', '#202126', '#85858C', '#F2F2F2'];
+  const quickPalette = ['#E11D48', '#D989AE', '#60BCD5', '#42AD6A', '#9580D5', '#233A73', '#F4D35E', '#C5A04A', '#865E46', '#202126', '#85858C', '#F2F2F2'];
   $('addItemSwatches').innerHTML = quickPalette
     .map((hex) => `<button type="button" class="swatch-chip" data-swatch="${hex}" style="background:${hex}" aria-label="${escapeHtml(t('pickColorAria'))} ${hex}" title="${hex}"></button>`)
     .join('');
@@ -869,14 +908,6 @@ function bindAddItemModal() {
     syncAddItemThumb();
   });
 
-  $('inputItemName').addEventListener('input', (e) => {
-    if (state.addItemDraft.mode === 'razr2' || $('inputItemKey').dataset.touched === '1') return;
-    $('inputItemKey').value = slugifyKey(e.target.value);
-  });
-  $('inputItemKey').addEventListener('input', () => {
-    $('inputItemKey').dataset.touched = $('inputItemKey').value.trim() ? '1' : '';
-  });
-
   $('inputItemColorPicker').addEventListener('input', (e) => {
     $('inputItemHex').value = e.target.value.toUpperCase();
     syncAddItemThumb();
@@ -904,49 +935,49 @@ function bindAddItemModal() {
       return;
     }
 
-    if (mode === 'colors') {
-      const key = slugifyKey($('inputItemKey').value.trim() || name);
-      if (!key || !/^[a-z0-9][a-z0-9_-]{0,47}$/.test(key)) {
-        toast(t('errInvalidKey'), 'err');
+    if (mode === 'razr2') {
+      if (state.draft.razr2.some((o) => o.name.toLowerCase() === name.toLowerCase())) {
+        toast(t('errDupRoom', { name }), 'err');
         return;
       }
-      if (state.draft.colors.some((c) => c.key === key)) {
-        toast(t('errDupKey', { key }), 'err');
-        return;
-      }
-      state.draft.colors.push({ key, name, color, previewImage: imageUrl, piPath });
-      state.colorsSearch = '';
-      markDirty('colors');
+      state.draft.razr2.push({ name, color, previewImage: imageUrl, piPath });
+      state.search.razr2 = '';
+      markDirty('razr2', { immediate: true });
       $('addItemModal').close();
-      renderColorsTab();
+      renderRazr2Section();
       toast(t('toastAdded', { name }), 'ok');
       return;
     }
 
-    if (state.draft.razr2Options.some((o) => o.name.toLowerCase() === name.toLowerCase())) {
-      toast(t('errDupOption', { name }), 'err');
+    const list = state.draft[mode];
+    if (list.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
+      toast(t('errDupColor', { name }), 'err');
       return;
     }
-    state.draft.razr2Options.push({ name, color, previewImage: imageUrl, piPath });
-    state.razr2Search = '';
-    markDirty('razr2');
+    const key = makeUniqueKey(name, list);
+    list.push({ key, name, color, previewImage: imageUrl, piPath });
+    state.search[mode] = '';
+    markDirty(mode, { immediate: true });
     $('addItemModal').close();
-    renderRazr2Tab();
+    renderColorSection(mode);
     toast(t('toastAdded', { name }), 'ok');
   });
 }
 
 function bindShellEvents() {
+  window.addEventListener('scroll', () => {
+    $('topbar')?.classList.toggle('scrolled', window.scrollY > 8);
+  }, { passive: true });
+
   document.querySelectorAll('.lang-btn').forEach((b) => b.addEventListener('click', () => setLanguage(b.dataset.lang)));
   bindAddItemModal();
-  $('saveConfigBtn').addEventListener('click', saveDirtySections);
-  $('mobileSaveBtn').addEventListener('click', saveDirtySections);
-  $('openMediaBtn').addEventListener('click', () => openMediaPicker(t('mediaTitleDefault'), '', null));
   $('authBtn').addEventListener('click', () => $('authModal').showModal());
 
   document.querySelectorAll('.tab-btn').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
   document.querySelectorAll('[data-close]').forEach((btn) => btn.addEventListener('click', () => $(btn.dataset.close).close()));
   document.querySelectorAll('[data-media-tab]').forEach((btn) => btn.addEventListener('click', () => setMediaTab(btn.dataset.mediaTab)));
+  $('confirmDeleteSubmitBtn').addEventListener('click', confirmDeletePending);
+  $('confirmDeleteModal').addEventListener('close', () => { state.pendingDelete = null; });
 
   $('mediaFileInput').addEventListener('change', (e) => {
     uploadMediaFile(e.target.files?.[0]);
@@ -962,19 +993,6 @@ function bindShellEvents() {
     uploadMediaFile(e.dataTransfer?.files?.[0]);
   });
 
-  $('applyCustomUrlBtn').addEventListener('click', () => {
-    if (!state.mediaCallback) return;
-    const val = $('customImageUrlInput').value.trim();
-    state.mediaCallback(val || null, null);
-    $('mediaModal').close();
-  });
-
-  $('clearImageBtn').addEventListener('click', () => {
-    if (!state.mediaCallback) return;
-    state.mediaCallback(null, null);
-    $('mediaModal').close();
-  });
-
   $('authForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     state.token = $('inputAdminToken').value.trim();
@@ -982,7 +1000,7 @@ function bindShellEvents() {
     $('authModal').close();
     try {
       await loadCatalog();
-      await loadMedia();
+      renderMediaModal();
       toast(t('toastLoggedIn'), 'ok');
     } catch (err) {
       toast(err.message, 'err');

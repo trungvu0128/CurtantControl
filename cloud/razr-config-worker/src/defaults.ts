@@ -23,6 +23,9 @@ export const DEFAULT_PALETTE: PaletteColor[] = [
   { key: 'antique', name: 'Antique', color: '#A58C55', previewImage: '/stock/antique.webp', piPath: 'Backgrounds/antique.png' },
   { key: 'modern', name: 'Modern', color: '#A8B6C4', previewImage: '/stock/modern.webp', piPath: 'Backgrounds/modern.png' },
   { key: 'hip-hop', name: 'Hip-hop', color: '#655282', previewImage: '/stock/hip-hop.webp', piPath: 'Backgrounds/hip-hop.png' },
+  { key: 'leopard', name: 'Leopard', color: '#C48A3A', previewImage: '/stock/leopard.webp', piPath: 'Backgrounds/leopard.png' },
+  { key: 'lunar-green', name: 'Lunar Green', color: '#2E6264', previewImage: '/stock/lunar-green.webp', piPath: 'Backgrounds/lunar-green.png' },
+  { key: 'lunar-red', name: 'Lunar Red', color: '#A81E24', previewImage: '/stock/lunar-red.webp', piPath: 'Backgrounds/lunar-red.png' },
 ];
 
 export const DEFAULT_RAZR2_OPTIONS: Razr2Option[] = [
@@ -42,8 +45,8 @@ export const DEFAULT_RAZR2_OPTIONS: Razr2Option[] = [
   {
     name: 'Elevator',
     color: 'gray',
-    previewImage: '/stock/black-hole.webp',
-    piPath: 'avares://CurtantControl/Assets/RazrII/black-hole.jpg',
+    previewImage: '/stock/elevator.webp',
+    piPath: 'avares://CurtantControl/Assets/RazrII/elevator.jpg',
   },
   { name: 'Subway', color: 'brown', previewImage: '/stock/brown.webp', piPath: 'Backgrounds/brown.png' },
   { name: 'LightBlue', color: 'blue', previewImage: '/stock/blue.webp', piPath: 'Backgrounds/blue.png' },
@@ -60,20 +63,20 @@ export const DEFAULT_RAZR2_OPTIONS: Razr2Option[] = [
   {
     name: 'PS Pass I',
     color: 'gray',
-    previewImage: '/stock/miller.webp',
-    piPath: 'avares://CurtantControl/Assets/RazrII/miller.jpg',
+    previewImage: '/stock/ps-pass.webp',
+    piPath: 'avares://CurtantControl/Assets/RazrII/ps-pass.jpg',
   },
   {
     name: 'PS Pass II',
     color: 'gray',
-    previewImage: '/stock/miller.webp',
-    piPath: 'avares://CurtantControl/Assets/RazrII/miller.jpg',
+    previewImage: '/stock/ps-pass.webp',
+    piPath: 'avares://CurtantControl/Assets/RazrII/ps-pass.jpg',
   },
   {
     name: 'PS Pass III',
     color: 'gray',
-    previewImage: '/stock/miller.webp',
-    piPath: 'avares://CurtantControl/Assets/RazrII/miller.jpg',
+    previewImage: '/stock/ps-pass.webp',
+    piPath: 'avares://CurtantControl/Assets/RazrII/ps-pass.jpg',
   },
 ];
 
@@ -92,6 +95,20 @@ export const STOCK_IMAGES: StockImage[] = [
     piPath: 'avares://CurtantControl/Assets/RazrII/miller.jpg',
     category: 'razr2',
   },
+  {
+    id: 'elevator',
+    label: 'Elevator (Room)',
+    url: '/stock/elevator.webp',
+    piPath: 'avares://CurtantControl/Assets/RazrII/elevator.jpg',
+    category: 'razr2',
+  },
+  {
+    id: 'ps-pass',
+    label: 'PS Pass (Room)',
+    url: '/stock/ps-pass.webp',
+    piPath: 'avares://CurtantControl/Assets/RazrII/ps-pass.jpg',
+    category: 'razr2',
+  },
   ...DEFAULT_PALETTE.map((c) => ({
     id: c.key,
     label: c.name,
@@ -101,9 +118,14 @@ export const STOCK_IMAGES: StockImage[] = [
   })),
 ];
 
-export function cloneDefaultCatalog(): { colors: PaletteColor[]; razr2Options: Razr2Option[] } {
+export function cloneDefaultCatalog(): {
+  razr1Colors: PaletteColor[];
+  razr2Options: Razr2Option[];
+  razr3Colors: PaletteColor[];
+} {
   return {
-    colors: DEFAULT_PALETTE.map((c) => ({ ...c })),
+    razr1Colors: DEFAULT_PALETTE.map((c) => ({ ...c })),
     razr2Options: DEFAULT_RAZR2_OPTIONS.map((o) => ({ ...o })),
+    razr3Colors: DEFAULT_PALETTE.map((c) => ({ ...c })),
   };
 }
